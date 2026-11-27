@@ -1,0 +1,16 @@
+{
+  "name": "vw-wedding-demo",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "n8ao": "2.1.0",
+    "postprocessing": "6.39.6",
+    "three": "0.187.0"
+  },
+  "scripts": {
+    "build": "esbuild src/studio.js --bundle --minify --format=esm --outfile=app.js --legal-comments=linked"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
