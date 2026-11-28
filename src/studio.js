@@ -74,7 +74,10 @@ photo.onclick=()=>{
 };
 function select(i){renderer.shadowMap.needsUpdate=true;activePlan=i;if(!plate.hidden)plate.src='./photo'+i+'.jpg';plans.forEach((g,j)=>g.visible=j===i);planBtns.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));if(viewBtns[3].getAttribute('aria-pressed')==='true')setView(3);else draw()}
 async function init(){
- const [venue,sky,backdrop,,...config]=await Promise.all([new GLTFLoader().loadAsync('./venue.glb'),new HDRLoader().loadAsync('./sky.hdr'),new T.TextureLoader().loadAsync('./materials/海天暮色.jpg'),loadMaterials(),...[0,1,2].map(i=>fetch('./plan'+i+'.json').then(r=>r.json()))]);
+ const [venue,sky,backdrop,,...config]=await Promise.all([new GLTFLoader().loadAsync('./venue-web.glb',event=>{
+  const loaded=(event.loaded/1048576).toFixed(1);
+  document.querySelector('#status').textContent=event.lengthComputable && event.loaded>=event.total?'正在准备花材与光照…':'正在下载场地 · '+loaded+' MB';
+ }),new HDRLoader().loadAsync('./sky.hdr'),new T.TextureLoader().loadAsync('./materials/海天暮色.jpg'),loadMaterials(),...[0,1,2].map(i=>fetch('./plan'+i+'.json').then(r=>r.json()))]);
  sky.mapping=T.EquirectangularReflectionMapping;scene.environment=sky;scene.environmentRotation.y=1.9;scene.environmentIntensity=.47;
  backdrop.colorSpace=T.SRGBColorSpace;
  const dome=new T.Mesh(new T.SphereGeometry(9000,96,48),new T.ShaderMaterial({
