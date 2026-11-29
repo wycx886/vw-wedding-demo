@@ -4,7 +4,7 @@ import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {N8AOPass} from 'n8ao';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
+import {createLighting} from './lighting.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {buildInstancedWiFiGrass,grassUniforms} from './turf.js';
 import {loadMaterials,makePlan,breezeTime} from './decor.js';
@@ -16,7 +16,8 @@ document.body.prepend(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);controls.maxDistance=55;controls.minDistance=.65;controls.maxPolarAngle=Math.PI*.49;
 const key=new T.DirectionalLight(0xffe5c6,1.85);key.position.set(10,8,-13);key.target.position.set(0,0,4);
 key.castShadow=true;Object.assign(key.shadow.camera,{left:-14,right:14,top:14,bottom:-14,far:60});key.shadow.mapSize.set(2048,2048);key.shadow.normalBias=.024;
-scene.add(key,key.target,new T.HemisphereLight(0xfff5ec,0x746152,.52));
+const hemi=new T.HemisphereLight();
+scene.add(key,key.target,hemi);
 const planBtns=[...document.querySelectorAll('#scene-choices button')],viewBtns=[...document.querySelectorAll('footer [data-view]')];
 const views=[[[.12,3.0,14.8],[0,1.08,2.65],38],[[.52,1.60,6.5],[-.22,1.69,-.2],42],[[0,17.8,6],[0,0,4.8],43],[[-.92,1.23,1.15],[-1.53,.77,-.51],35]];
 const axis=new T.Vector3(0,1,0),anchor=new T.Vector3(.14,0,-.28);
@@ -37,7 +38,18 @@ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMa
 addEventListener('resize',resize);resize();controls.addEventListener('change',()=>{if(!touring)draw()});
 const plans=[];
 const plate=document.querySelector('#plate'),photo=document.querySelector('#photo');
-let activePlan=0;
+const planIds=['crescent','twin','meadow'];
+const moodButtons=[...document.querySelectorAll('#mood-choices [data-mood]')];
+let activePlan=0,activeMood='day';
+function saveSelection(){
+ const url=new URL(location.href);
+ url.searchParams.set('plan',planIds[activePlan]);
+ url.searchParams.set('mood',activeMood);
+ history.replaceState(null,'',url);
+ document.querySelector('#scene-section').href=url.href;
+ url.searchParams.set('section','props');
+ document.querySelector('#prop-section').href=url.href;
+}
 const motion=document.querySelector('#motion'),walk=document.querySelector('#walk');
 let moving=new URLSearchParams(location.search).get('tour')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches, touring=false, walkTime=0,lastFrame=0;
 function motionLabel(){motion.textContent=moving?'暂停海风':'开启海风'}
@@ -73,33 +85,19 @@ photo.onclick=()=>{
  if(!plate.hidden)plate.src='./photo'+activePlan+'.jpg';
 };
 function select(i){
- const sceneLink=document.querySelector('#scene-section');
- const address=new URL(sceneLink.href);
- address.searchParams.set('plan',['crescent','twin','meadow'][i]);sceneLink.href=address.href;
- document.querySelector('#prop-section').href='./viewer.html?section=props&plan='+address.searchParams.get('plan');
- renderer.shadowMap.needsUpdate=true;activePlan=i;if(!plate.hidden)plate.src='./photo'+i+'.jpg';plans.forEach((g,j)=>g.visible=j===i);planBtns.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));if(viewBtns[3].getAttribute('aria-pressed')==='true')setView(3);else draw()}
+ renderer.shadowMap.needsUpdate=true;
+ activePlan=i;
+ if(!plate.hidden)plate.src='./photo'+i+'.jpg';
+ plans.forEach((g,j)=>g.visible=j===i);
+ planBtns.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ saveSelection();
+ draw();
+}
 async function init(){
- const [venue,sky,backdrop,,...config]=await Promise.all([new GLTFLoader().loadAsync('./venue-web.glb',event=>{
+ const [venue,,...config]=await Promise.all([new GLTFLoader().loadAsync('./venue-web.glb',event=>{
   const loaded=(event.loaded/1048576).toFixed(1);
   document.querySelector('#status').textContent=event.lengthComputable && event.loaded>=event.total?'正在准备花材与光照…':'正在下载场地 · '+loaded+' MB';
- }),new HDRLoader().loadAsync('./sky.hdr'),new T.TextureLoader().loadAsync('./materials/海天暮色.jpg'),loadMaterials(),...[0,1,2].map(i=>fetch('./plan'+i+'.json').then(r=>r.json()))]);
- sky.mapping=T.EquirectangularReflectionMapping;scene.environment=sky;scene.environmentRotation.y=1.9;scene.environmentIntensity=.47;
- backdrop.colorSpace=T.SRGBColorSpace;
- const dome=new T.Mesh(new T.SphereGeometry(9000,96,48),new T.ShaderMaterial({
-  uniforms:{plate:{value:backdrop},breezeTime},side:T.BackSide,depthWrite:false,
-  vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`uniform sampler2D plate;uniform float breezeTime;varying vec3 ray;void main(){
-   vec3 d=normalize(ray);float u=atan(d.x,-d.z)/2.6+.46;
-   vec2 uv=vec2(1.-abs(mod(u,2.)-1.),clamp(asin(d.y)/1.1+.5,0.,1.));
-   float water=smoothstep(.001,.052,-d.y);
-   float swell=sin(uv.x*79.+uv.y*102.+breezeTime*.72)+.4*sin(uv.y*211.-uv.x*67.-breezeTime*.94);
-   uv+=water*vec2(.0012*swell,.0007*sin(uv.x*119.+uv.y*144.+breezeTime));
-   gl_FragColor=texture2D(plate,uv);
-   float glint=pow(max(0.,sin(uv.y*1130.+swell*2.2+breezeTime*1.7)),9.);
-   gl_FragColor.rgb+=vec3(.18,.11,.057)*water*glint*exp(-pow((uv.x-.531)*15.,2.));gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.85,.81,.79),.13);
-   #include <colorspace_fragment>
-  }`}));
- dome.renderOrder=-10;scene.add(dome);
+ }),loadMaterials(),...[0,1,2].map(i=>fetch('./plan'+i+'.json').then(r=>r.json()))]);
  const lawns=[],stones=[],toned=new Set();
  venue.scene.updateMatrixWorld(true);
  venue.scene.traverse(o=>{
@@ -120,8 +118,25 @@ async function init(){
  scene.add(venue.scene,...buildInstancedWiFiGrass(lawns,stones));
  config.forEach(c=>{const g=makePlan(c);plans.push(g);scene.add(g)});
  planBtns.forEach((b,i)=>b.onclick=()=>select(i));viewBtns.forEach((b,i)=>b.onclick=()=>setView(i));
+ const applyMood=await createLighting({scene,renderer,key,hemi,venue:venue.scene,time:breezeTime});
+ function setMood(name){
+  activeMood=name;
+  applyMood(name);
+  moodButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mood===name)));
+  saveSelection();
+  draw();
+ }
  const params=new URLSearchParams(location.search);
- const initial=['crescent','twin','meadow'].indexOf(params.get('plan'));
- ready=true;select(Math.max(0,initial));setView(params.get('view')==='petals'?3:params.get('view')==='flowers'?1:0);document.querySelector('#status').hidden=true;renderer.shadowMap.autoUpdate=false;if(params.get('tour')==='1'&&moving)walk.click();requestAnimationFrame(animate);
+ activePlan=Math.max(0,planIds.indexOf(params.get('plan')));
+ const requested=params.get('mood');
+ setMood(moodButtons.some(b=>b.dataset.mood===requested)?requested:'day');
+ moodButtons.forEach(b=>{b.disabled=false;b.onclick=()=>setMood(b.dataset.mood)});
+ select(activePlan);
+ setView(params.get('view')==='petals'?3:params.get('view')==='flowers'?1:0);
+ ready=true;draw();
+ document.querySelector('#status').hidden=true;
+ renderer.shadowMap.autoUpdate=false;
+ if(params.get('tour')==='1'&&moving)walk.click();
+ requestAnimationFrame(animate);
 }
 init().catch(e=>{document.querySelector('#status').textContent='加载失败 · '+e.message;document.querySelector('#status').title=e.stack;console.error(e)});
