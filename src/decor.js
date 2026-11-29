@@ -238,7 +238,9 @@ export function standaloneProp(id){
   mesh.setMatrixAt(0,placement);
   group.add(mesh);
  }
- if(id==='chair'){
+ if(id==='petal'){
+  part(petal,'#f4d5c5',new T.Matrix4());
+ }else if(id==='chair'){
   chairParts(part);
  }else{
   const specimens={
