@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { Water } from 'three/addons/objects/Water.js';
 
-// Lighting and sky calibration from the AYANA SKY v29 foundation viewer.
-const MOODS = {
+// Shared lighting and atmosphere for the AYANA SKY venue and its arrangements.
+export const MOODS = {
   day: {
-    label: '上午',
-    elevation: 77,
+    label: '正午',
+    elevation: 85,
     azimuth: 95,
-    sunColor: 0xfffcf7,
+    sunColor: 0xfffdfa,
     sunIntensity: 4.2,
     hemiSky: 0xc1ddfa,
     hemiGround: 0x656b4d,
@@ -16,20 +16,23 @@ const MOODS = {
     envIntensity: 0.63,
     bgIntensity: 1,
     bgRotationY: THREE.MathUtils.degToRad(95 - 54),
-    exposure: 1.04,
+    exposure: 1.02,
     fogColor: 0xa5cde4,
     fogDensity: 0.000030,
     waterColor: 0x11879c,
     waterSunColor: 0xfff4d6,
+    shoreIntensity: 1,
+    bloomStrength: 0.08,
+    bloomThreshold: 1.35,
     lanternEmissive: 0.25,
     lanternLight: 0.0,
   },
   sunset: {
     label: '夕阳',
-    elevation: 1.9,
+    elevation: 4.6,
     azimuth: -102,
-    sunColor: 0xffa65c,
-    sunIntensity: 1.75,
+    sunColor: 0xffb671,
+    sunIntensity: 1.85,
     hemiSky: 0xffdfc2,
     hemiGround: 0x735d52,
     hemiIntensity: 0.88,
@@ -37,10 +40,13 @@ const MOODS = {
     bgIntensity: 1,
     bgRotationY: THREE.MathUtils.degToRad(-102 - 50.6),
     exposure: 0.98,
-    fogColor: 0xc9967a,
+    fogColor: 0xcfa488,
     fogDensity: 0.000050,
     waterColor: 0x123247,
-    waterSunColor: 0xffaa5c,
+    waterSunColor: 0xffb674,
+    shoreIntensity: 0.34,
+    bloomStrength: 0,
+    bloomThreshold: 1.15,
     lanternEmissive: 3.4,
     lanternLight: 5.5,
   },
@@ -61,6 +67,9 @@ const MOODS = {
     fogDensity: 0.000060,
     waterColor: 0x071a2b,
     waterSunColor: 0x465675,
+    shoreIntensity: 0.13,
+    bloomStrength: 0.07,
+    bloomThreshold: 1.05,
     lanternEmissive: 3.6,
     lanternLight: 6.0,
   },
@@ -101,8 +110,8 @@ function buildDaylightSky(mood, cloudMap) {
   const pixels = new Uint16Array(width * height * 4);
   const sun = sunDirFromAngles(mood.elevation, mood.azimuth - THREE.MathUtils.radToDeg(mood.bgRotationY));
   const zenith = new THREE.Color(sunset ? 0x7188ae : 0x2477bd);
-  const horizon = new THREE.Color(sunset ? 0xffb587 : 0xa4d1eb);
-  const glow = new THREE.Color(sunset ? 0xffbb73 : 0xfffdf8);
+  const horizon = new THREE.Color(sunset ? 0xffc198 : 0xa4d1eb);
+  const glow = new THREE.Color(sunset ? 0xffc382 : 0xfffdf8);
   const color = new THREE.Color();
   const { toHalfFloat, fromHalfFloat } = THREE.DataUtils;
   for (let y = 0; y < height; y++) {
@@ -184,15 +193,16 @@ function blendNearshoreWater(ocean, overlay) {
 
 // The v29 venue's high-quality mode renders one Water.js surface. Its GLB
 // shoreline supplies both the colour of the shallows and the mapped surf.
-function createVenueWater(venue, normals, time) {
-  let overlay;
-  venue.traverse(object => {
+function createVenueWater(root, normals, time) {
+  let baseOcean, overlay;
+  root.traverse(object => {
     if (!object.isMesh) return;
     if (object.userData.surface === 'shoreOverlay') {
       overlay = object;
-      overlay.visible = false;
+      overlay.material.depthWrite = false;
+      overlay.material.transparent = true;
     }
-    if (object.userData.surface === 'ocean' || object.name === '海面') object.visible = false;
+    if (object.userData.surface === 'ocean' || object.name === '海面') baseOcean = object;
   });
   normals.wrapS = normals.wrapT = THREE.RepeatWrapping;
   const ocean = new Water(new THREE.PlaneGeometry(42000, 42000), {
@@ -210,16 +220,23 @@ function createVenueWater(venue, normals, time) {
   ocean.name = 'AYANA SKY · 海面';
   ocean.material.uniforms.time = { get value() { return time.value * .35; } };
   blendNearshoreWater(ocean, overlay);
-  venue.add(ocean);
-  return ocean.material.uniforms;
+  root.add(ocean);
+
+  function setQuality(high) {
+    // Older venue exports can lack a static sea. Keep their reflective sea visible.
+    ocean.visible = high || !baseOcean;
+    if (baseOcean) baseOcean.visible = !ocean.visible;
+    if (overlay) overlay.visible = !ocean.visible;
+  }
+  return { uniforms: ocean.material.uniforms, overlay, setQuality };
 }
 
-export async function createLighting({ scene, renderer, key, hemi, venue, time }) {
+export async function createEnvironment({ scene, renderer, root, assets, time }) {
   const loader = new HDRLoader();
   const [clouds, twilight, normals] = await Promise.all([
-    loader.loadAsync('./materials/sunset-clouds.hdr'),
-    loader.loadAsync('./materials/twilight-sky.hdr'),
-    new THREE.TextureLoader().loadAsync('./materials/ocean-normal.png'),
+    loader.loadAsync(assets.sunsetSky),
+    loader.loadAsync(assets.twilightSky),
+    new THREE.TextureLoader().loadAsync(assets.waterNormals),
   ]);
   twilight.mapping = THREE.EquirectangularReflectionMapping;
   const skies = { day: buildDaylightSky(MOODS.day), sunset: buildDaylightSky(MOODS.sunset, clouds), twilight };
@@ -230,13 +247,19 @@ export async function createLighting({ scene, renderer, key, hemi, venue, time }
     new THREE.MeshBasicMaterial({ fog: false }),
   );
   const moon = createMoon();
-  const water = createVenueWater(venue, normals, time);
-  scene.add(sun, moon);
+  const { uniforms: water, overlay, setQuality } = createVenueWater(root, normals, time);
 
-  // Keep both the arch and the entrance on the seventh terrace inside the shadow map.
-  key.target.position.set(1.7, .5, 6);
-  Object.assign(key.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, far: 85 });
+  const key = new THREE.DirectionalLight();
+  key.target.position.set(-10, 0, 26);
+  key.castShadow = true;
+  key.shadow.mapSize.set(4096, 4096);
+  Object.assign(key.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 280 });
   key.shadow.camera.updateProjectionMatrix();
+  key.shadow.bias = -0.00018;
+  key.shadow.normalBias = 0.02;
+  const hemi = new THREE.HemisphereLight();
+  scene.add(key, key.target, hemi, sun, moon);
+
   const lamps = [
     [-23, 2.8, 50.9], [-28.5, 2.8, 50.9], [-10.5, 2.8, 50.9], [.14, 2.2, -.28], [-11, 2.8, 5],
   ].map(position => {
@@ -246,7 +269,7 @@ export async function createLighting({ scene, renderer, key, hemi, venue, time }
     return lamp;
   });
   const bulbs = new Set();
-  venue.traverse(object => {
+  root.traverse(object => {
     if (!object.isMesh || !(object.userData.emissiveGroup === 'lantern' || /灯龛|灯球/.test(object.name))) return;
     for (const material of [].concat(object.material)) {
       if (!material.emissive) continue;
@@ -255,9 +278,9 @@ export async function createLighting({ scene, renderer, key, hemi, venue, time }
     }
   });
 
-  return function applyMood(name) {
+  function setMood(name) {
+    if (!Object.hasOwn(MOODS, name)) return;
     const mood = MOODS[name];
-    if (!mood) return;
     const direction = sunDirFromAngles(mood.elevation, mood.azimuth);
     moon.visible = name === 'twilight';
     sun.visible = !moon.visible;
@@ -265,7 +288,7 @@ export async function createLighting({ scene, renderer, key, hemi, venue, time }
     sun.position.copy(direction).multiplyScalar(18000);
     sun.material.color.setHex(mood.sunColor).multiplyScalar(name === 'day' ? 18 : 12);
 
-    key.position.copy(key.target.position).addScaledVector(direction, 40);
+    key.position.copy(key.target.position).addScaledVector(direction, 145);
     key.color.setHex(mood.sunColor);
     key.intensity = mood.sunIntensity;
     hemi.color.setHex(mood.hemiSky);
@@ -282,9 +305,14 @@ export async function createLighting({ scene, renderer, key, hemi, venue, time }
     water.sunColor.value.setHex(mood.waterSunColor);
     water.waterColor.value.setHex(mood.waterColor);
     water.daylightWater.value = name === 'day' ? 1 : 0;
-    water.shoreIntensity.value = { day: 1, sunset: .34, twilight: .13 }[name];
+    water.shoreIntensity.value = mood.shoreIntensity;
+    if (overlay) overlay.material.opacity = mood.shoreIntensity;
     for (const bulb of bulbs) bulb.emissiveIntensity = mood.lanternEmissive;
     for (const lamp of lamps) lamp.intensity = mood.lanternLight;
     renderer.shadowMap.needsUpdate = true;
-  };
+  }
+
+  setMood('day');
+  setQuality(true);
+  return { setMood, setQuality };
 }

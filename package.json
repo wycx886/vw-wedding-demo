@@ -8,6 +8,7 @@
     "three": "0.187.0"
   },
   "scripts": {
+    "prebuild": "node scripts/sync-foundation.mjs",
     "build": "esbuild app=src/studio.js props=src/props.js --bundle --minify --format=esm --outdir=. --legal-comments=linked"
   },
   "devDependencies": {

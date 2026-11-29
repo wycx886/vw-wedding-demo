@@ -42,9 +42,14 @@ function prepareScene() {
   const planIndex = Math.max(0, ['crescent', 'twin', 'meadow'].indexOf(query.get('plan')));
   const planButtons = [...document.querySelectorAll('#scene-choices button')];
   const currentPlan = planButtons[planIndex];
-  document.getElementById('loading-preview').src = currentPlan.querySelector('img').src;
-  planButtons.forEach(button => button.setAttribute('aria-pressed', String(button === currentPlan)));
-  document.getElementById('current-plan').textContent = currentPlan.querySelector('.choice-name').textContent;
+  const poster = document.getElementById('loading-preview');
+  const bare = query.get('decor') === 'off';
+  document.body.classList.toggle('bare-mode', bare);
+  document.getElementById('bare-scene').setAttribute('aria-pressed', String(bare));
+  if (bare) poster.hidden = true;
+  else poster.src = currentPlan.querySelector('img').src;
+  planButtons.forEach(button => button.setAttribute('aria-pressed', String(!bare && button === currentPlan)));
+  document.getElementById('current-plan').textContent = bare ? 'AYANA 空场' : currentPlan.querySelector('.choice-name').textContent;
   const moodButtons = [...document.querySelectorAll('[data-mood]')];
   const currentMood = moodButtons.find(button => button.dataset.mood === query.get('mood')) || moodButtons[0];
   moodButtons.forEach(button => button.setAttribute('aria-pressed', String(button === currentMood)));

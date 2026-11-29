@@ -1,6 +1,9 @@
 import * as THREE from 'three';
-export const grassUniforms={uTime:{value:0}};
-function stoneFootprints(meshes, margin) {
+
+// World-space XZ index of projected stone triangles. The margin surrounds the
+// actual footprint, including bevels and vertical faces, without cutting seams
+// between adjacent grass triangles.
+export function stoneFootprints(meshes, margin) {
   const cells = new Map();
   const cellSize = 0.5;
   const key = (x, z) => x + ',' + z;
@@ -44,7 +47,7 @@ function stoneFootprints(meshes, margin) {
   };
 }
 
-export function buildInstancedWiFiGrass(lawns, permanentStone) {
+export function buildInstancedWiFiGrass(lawns, permanentStone, time) {
   // Bound the blade's footprint in every wind phase (width, tilt, wind and scale).
   const margin = 0.045;
   const hitsStone = stoneFootprints(permanentStone, margin);
@@ -91,7 +94,7 @@ export function buildInstancedWiFiGrass(lawns, permanentStone) {
   ], 3));
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = shader => {
-    shader.uniforms.uTime = grassUniforms.uTime;
+    shader.uniforms.uTime = time;
     shader.vertexShader = 'uniform float uTime;\n' + shader.vertexShader;
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>

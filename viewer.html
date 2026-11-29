@@ -10,44 +10,44 @@
 </head>
 <body data-load="loading">
   <header class="masthead">
-    <h1><a class="wordmark" href="./" aria-label="V&amp;W Wedding Demo 首页"><span class="monogram">V<i>&amp;</i>W</span><span class="wordmark-sub">Wedding Demo</span></a></h1>
+    <h1><a class="wordmark" href="./index.html" aria-label="V&amp;W Wedding Demo 首页"><span class="monogram">V<i>&amp;</i>W</span><span class="wordmark-sub">Wedding Demo</span></a></h1>
     <nav id="sections" aria-label="模型分区">
       <a id="scene-section" href="./viewer.html"><svg class="icon" aria-hidden="true"><use href="./viewer-icons.svg#scene"/></svg><span>场景<span class="long-name"> 3D 模型</span></span></a>
       <a id="prop-section" href="./viewer.html?section=props"><svg class="icon" aria-hidden="true"><use href="./viewer-icons.svg#objects"/></svg><span>物件<span class="long-name"> 3D 模型</span></span></a>
     </nav>
-    <a id="gallery" href="./#plans" aria-label="方案总览" title="方案总览"><svg class="icon" aria-hidden="true"><use href="./viewer-icons.svg#gallery"/></svg><span>方案总览</span></a>
+    <a id="gallery" href="./index.html#plans" aria-label="方案总览" title="方案总览"><svg class="icon" aria-hidden="true"><use href="./viewer-icons.svg#gallery"/></svg><span>方案总览</span></a>
   </header>
 
   <main class="workspace" aria-label="场景查看器">
     <button id="settings-toggle" type="button" aria-controls="scene-settings" aria-expanded="false" title="选择花艺方案和时段">
       <svg class="icon" aria-hidden="true"><use href="./viewer-icons.svg#flowers"/></svg>
-      <strong id="current-plan">单侧月牙花拱</strong><span class="summary-mood" id="current-mood">上午</span>
+      <strong id="current-plan">单侧月牙花拱</strong><span class="summary-mood" id="current-mood">正午</span>
       <svg class="icon toggle-arrow" aria-hidden="true"><use href="./viewer-icons.svg#chevron-down"/></svg>
     </button>
     <aside id="scene-settings" aria-label="场景设置">
       <section>
-        <h2 id="plans-heading">花艺方案</h2>
+        <div class="plans-title"><h2 id="plans-heading">花艺方案</h2><button id="bare-scene" type="button" disabled aria-pressed="false" title="在当前机位查看空场"><svg class="icon" aria-hidden="true"><use href="./viewer-icons.svg#scene"/></svg>空场对照</button></div>
         <div id="scene-choices" role="group" aria-labelledby="plans-heading">
-          <button type="button" disabled aria-pressed="true"><span class="plan-thumb"><img src="./preview0.webp?layout=2" alt=""></span><span class="choice-name">单侧月牙花拱</span><svg class="mark icon" aria-hidden="true"><use href="./viewer-icons.svg#check"/></svg></button>
-          <button type="button" disabled aria-pressed="false"><span class="plan-thumb"><img src="./preview1.webp?layout=2" alt=""></span><span class="choice-name">错落双星轨弧</span><svg class="mark icon" aria-hidden="true"><use href="./viewer-icons.svg#check"/></svg></button>
-          <button type="button" disabled aria-pressed="false"><span class="plan-thumb"><img src="./preview2.webp?layout=2" alt=""></span><span class="choice-name">低矮环抱花屿</span><svg class="mark icon" aria-hidden="true"><use href="./viewer-icons.svg#check"/></svg></button>
+          <button type="button" disabled aria-pressed="true"><span class="plan-thumb"><img src="./preview0.webp?layout=3" alt=""></span><span class="choice-name">单侧月牙花拱</span><svg class="mark icon" aria-hidden="true"><use href="./viewer-icons.svg#check"/></svg></button>
+          <button type="button" disabled aria-pressed="false"><span class="plan-thumb"><img src="./preview1.webp?layout=3" alt=""></span><span class="choice-name">错落双星轨弧</span><svg class="mark icon" aria-hidden="true"><use href="./viewer-icons.svg#check"/></svg></button>
+          <button type="button" disabled aria-pressed="false"><span class="plan-thumb"><img src="./preview2.webp?layout=3" alt=""></span><span class="choice-name">低矮环抱花屿</span><svg class="mark icon" aria-hidden="true"><use href="./viewer-icons.svg#check"/></svg></button>
         </div>
       </section>
       <section class="lighting-settings">
         <h2 id="mood-heading">光照时段</h2>
         <div id="mood-choices" role="group" aria-labelledby="mood-heading">
-          <button type="button" data-mood="day" disabled aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="./viewer-icons.svg#day"/></svg><span class="mood-name">上午</span></button>
+          <button type="button" data-mood="day" disabled aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="./viewer-icons.svg#day"/></svg><span class="mood-name">正午</span></button>
           <button type="button" data-mood="sunset" disabled aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="./viewer-icons.svg#sunset"/></svg><span class="mood-name">夕阳</span></button>
           <button type="button" data-mood="twilight" disabled aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="./viewer-icons.svg#twilight"/></svg><span class="mood-name">傍晚</span></button>
         </div>
       </section>
-      <a id="materials-link" class="materials-link" href="./#elements"><svg class="icon" aria-hidden="true"><use href="./viewer-icons.svg#leaf"/></svg>基础元素<svg class="icon end-icon" aria-hidden="true"><use href="./viewer-icons.svg#arrow-up-right"/></svg></a>
+      <a id="materials-link" class="materials-link" href="./index.html#elements"><svg class="icon" aria-hidden="true"><use href="./viewer-icons.svg#leaf"/></svg>基础元素<svg class="icon end-icon" aria-hidden="true"><use href="./viewer-icons.svg#arrow-up-right"/></svg></a>
     </aside>
 
     <div id="stage" aria-label="婚礼场景画面">
       <img id="loading-preview" alt="" fetchpriority="high">
       <img id="plate" hidden alt="婚礼花艺方案的 AI 概念参考图">
-      <div id="status" role="status"><span class="status-wheel" aria-hidden="true"></span><span id="status-text">正在载入场地与花艺…</span><a class="status-back" href="./#plans">返回方案</a></div>
+      <div id="status" role="status"><span class="status-wheel" aria-hidden="true"></span><span id="status-text">正在载入场地与花艺…</span><a class="status-back" href="./index.html#plans">返回方案</a></div>
     </div>
 
     <footer class="camera-dock" aria-label="观察工具">
@@ -69,7 +69,7 @@
     <header class="catalog-head"><h2>布置物件</h2><p><svg class="icon" aria-hidden="true"><use href="./viewer-icons.svg#rotate"/></svg>拖动旋转 · 双击复位</p></header>
     <div id="catalog-loading"></div>
     <div class="model-grid"></div>
-    <aside class="catalog-links"><a href="./#elements">基础元素 ↗</a><a href="./#plans">返回方案 ↗</a></aside>
+    <aside class="catalog-links"><a href="./index.html#elements">基础元素 ↗</a><a href="./index.html#plans">返回方案 ↗</a></aside>
   </main>
   <script type="module" src="./viewer-ui.js?v=1"></script>
 </body>

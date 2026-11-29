@@ -172,3 +172,11 @@ body[data-load=error] .status-back { display: inline; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+.plans-title { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 10px; }
+#scene-settings .plans-title h2 { margin: 0; }
+#bare-scene { display: inline-flex; align-items: center; gap: 4px; min-height: 33px; padding: 4px 6px; border-radius: 4px; font-size: 12px; color: var(--muted); }
+#bare-scene .icon { width: 15px; height: 15px; }
+#bare-scene:hover, #bare-scene[aria-pressed=true] { background: var(--sage); color: var(--green); }
+.photo-mode #bare-scene, .bare-mode #photo { display: none; }
+@media(max-width:800px) { .plans-title { margin-bottom: 4px; } }
