@@ -48,6 +48,9 @@
   <symbol id="wind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
     <path d="M3.1 8.7h9.3a2.7 2.7 0 1 0-2.7-2.8M2.7 12.6h15.4a2.7 2.7 0 1 0-2.5-3.7M5.4 16.5h7.1a2.4 2.4 0 1 1-2.3 2.7"/>
   </symbol>
+  <symbol id="waves" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.5 8.5q2.4 2.8 4.8 0t4.8 0 4.8 0 4.8 0M2.5 14q2.4 2.8 4.8 0t4.8 0 4.8 0 4.8 0"/>
+  </symbol>
   <symbol id="walk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
     <path d="m14.9 3.2 6 3.7-6 3.6V3.2Z"/>
     <path d="M13.2 7.1H9.8a3.4 3.4 0 0 0 0 6.8h5.4a2.6 2.6 0 0 1 0 5.2H7.8"/>

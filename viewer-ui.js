@@ -65,7 +65,7 @@ try {
     document.body.dataset.load = 'ready';
   } else {
     prepareScene();
-    await import('./app.js?studio=6');
+    await import('./app.js?studio=7');
   }
 } catch (error) {
   document.body.dataset.load = 'error';

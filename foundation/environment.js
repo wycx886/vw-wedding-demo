@@ -29,26 +29,26 @@ export const MOODS = {
   },
   sunset: {
     label: '夕阳',
-    elevation: 4.6,
+    elevation: 14,
     azimuth: -102,
-    sunColor: 0xffb671,
-    sunIntensity: 1.85,
-    hemiSky: 0xffdfc2,
-    hemiGround: 0x735d52,
-    hemiIntensity: 0.88,
-    envIntensity: 0.75,
+    sunColor: 0xffd7a4,
+    sunIntensity: 3.05,
+    hemiSky: 0xcbdff2,
+    hemiGround: 0x767568,
+    hemiIntensity: 0.95,
+    envIntensity: 0.72,
     bgIntensity: 1,
     bgRotationY: THREE.MathUtils.degToRad(-102 - 50.6),
-    exposure: 0.98,
-    fogColor: 0xcfa488,
-    fogDensity: 0.000050,
-    waterColor: 0x123247,
-    waterSunColor: 0xffb674,
-    shoreIntensity: 0.34,
+    exposure: 1.00,
+    fogColor: 0xb5cfdf,
+    fogDensity: 0.000025,
+    waterColor: 0x246580,
+    waterSunColor: 0xffe4b9,
+    shoreIntensity: 0.72,
     bloomStrength: 0,
     bloomThreshold: 1.15,
-    lanternEmissive: 3.4,
-    lanternLight: 5.5,
+    lanternEmissive: 0.55,
+    lanternLight: 0.3,
   },
   twilight: {
     label: '傍晚',
@@ -104,36 +104,55 @@ function createMoon() {
 
 // Build one panorama per daytime preset so sky fill and planar reflections
 // agree in every viewing direction. The mesh supplies the solar disc.
-function buildDaylightSky(mood, cloudMap) {
-  const sunset = Boolean(cloudMap);
+function buildDaylightSky(mood, sunsetMap, daylightClouds) {
+  const sunset = Boolean(sunsetMap);
   const width = 768, height = 384;
   const pixels = new Uint16Array(width * height * 4);
   const sun = sunDirFromAngles(mood.elevation, mood.azimuth - THREE.MathUtils.radToDeg(mood.bgRotationY));
-  const zenith = new THREE.Color(sunset ? 0x7188ae : 0x2477bd);
-  const horizon = new THREE.Color(sunset ? 0xffc198 : 0xa4d1eb);
-  const glow = new THREE.Color(sunset ? 0xffc382 : 0xfffdf8);
+  const zenith = new THREE.Color(sunset ? 0x3a90cf : 0x2477bd);
+  const horizon = new THREE.Color(sunset ? 0xf4dcc4 : 0xa4d1eb);
+  const warmHorizon = new THREE.Color(0xffc993);
+  const cloudWhite = new THREE.Color(0xfaf4ec);
+  const cloudLight = new THREE.Color();
+  const glow = new THREE.Color(sunset ? 0xffe2b3 : 0xfffdf8);
   const color = new THREE.Color();
   const { toHalfFloat, fromHalfFloat } = THREE.DataUtils;
   for (let y = 0; y < height; y++) {
     const v = (y + 0.5) / height;
     const latitude = (v - 0.5) * Math.PI;
     const altitude = Math.sin(latitude);
-    const skyMix = 1 - Math.exp(-Math.max(0, altitude) * (sunset ? 2.9 : 6.2));
+    // From the lawn the top of the sea-facing frame is only about 10° high.
+    // Confine the warm horizon to its first few degrees, leaving blue above.
+    const skyMix = sunset
+      ? THREE.MathUtils.smoothstep(altitude, 0.008, 0.134)
+      : 1 - Math.exp(-Math.max(0, altitude) * 6.2);
     for (let x = 0; x < width; x++) {
       const u = (x + 0.5) / width;
       const lon = (u - 0.5) * 2 * Math.PI;
       const alignment = altitude * sun.y + Math.cos(latitude) * (Math.cos(lon) * sun.x + Math.sin(lon) * sun.z);
       const distance = Math.max(0, 1 - alignment);
       color.lerpColors(horizon, zenith, skyMix);
-      if (cloudMap) {
-        // Retain a little photographed cloud detail with a bounded contrast.
-        const { width: w, height: h, data } = cloudMap.image;
+      if (sunset) {
+        // Keep the peach airlight low on the sunward side of the horizon.
+        color.lerp(warmHorizon, 0.77 * Math.exp(-distance * 4.5) * (1 - skyMix));
+        const { width: w, height: h, data } = sunsetMap.image;
         const index = 4 * (Math.floor((1 - v) * h) * w + Math.floor(u * w));
         const sample = fromHalfFloat(data[index + 1]);
-        color.multiplyScalar(0.70 + 0.58 * sample / (1.8 + sample));
+        color.multiplyScalar(0.95 + 0.15 * sample / (1.5 + sample));
+        // The daylight panorama captures individual cloud edges. Blue sky
+        // scatters more blue than red; the two channels converge in cloud.
+        const photo = daylightClouds.image;
+        const k = 4 * (Math.floor((1 - v) * photo.height) * photo.width + Math.floor(u * photo.width));
+        const red = fromHalfFloat(photo.data[k]);
+        const green = fromHalfFloat(photo.data[k + 1]);
+        const blue = fromHalfFloat(photo.data[k + 2]);
+        const coverage = THREE.MathUtils.smoothstep(red / Math.max(0.001, blue), 0.72, 1.01);
+        const density = coverage * skyMix * 0.42;
+        const light = 0.64 + 0.72 * green / (green + 0.85);
+        color.lerp(cloudLight.copy(cloudWhite).multiplyScalar(light), density);
       }
       const halo = sunset
-        ? 0.48 * Math.exp(-distance * 8) + 1.8 * Math.exp(-distance * 490)
+        ? 0.22 * Math.exp(-distance * 24) + 1.6 * Math.exp(-distance * 540)
         : 0.12 * Math.exp(-distance * 16) + 2.4 * Math.exp(-distance * 760);
       color.r += halo * glow.r;
       color.g += halo * glow.g;
@@ -153,82 +172,204 @@ function buildDaylightSky(mood, cloudMap) {
   return texture;
 }
 
-function blendNearshoreWater(ocean, overlay) {
+// The cliff-top cameras see the sea from tens of metres to the horizon.
+// Express wavelengths and propagation speeds in venue metres and seconds.
+function configureOceanSurface(ocean, overlay, time) {
   const mat = ocean.material;
-  mat.uniforms.daylightWater = { value: 1 };
-  mat.uniforms.shoreIntensity = { value: 1 };
-  mat.fragmentShader = mat.fragmentShader.replace('uniform vec3 waterColor;',
-    'uniform vec3 waterColor;\nuniform float daylightWater;').replace('vec3 albedo = mix(', `
-    float dayBody = daylightWater * smoothstep(0.022, 0.14, eyeDirection.y);
-    vec3 sunlitWater = waterColor * (0.62 + 0.38 * max(dot(surfaceNormal, sunDirection), 0.0));
-    scatter = mix(scatter, sunlitWater, 0.70 * dayBody);
-    diffuseLight *= mix(vec3(1.0), vec3(0.08, 0.71, 0.97), dayBody);
-    reflectance *= 1.0 - 0.40 * dayBody;
-    vec3 albedo = mix(`);
+  const uniforms = mat.uniforms;
   const bounds = overlay?.userData.shoreBounds;
-  const map = overlay?.material.map;
-  if (!map || !Array.isArray(bounds) || bounds.length !== 4) return;
-  mat.uniforms.shoreTexture = { value: map };
-  mat.uniforms.shoreBounds = { value: new THREE.Vector4(...bounds) };
-  mat.fragmentShader = mat.fragmentShader.replace('uniform vec3 waterColor;', `
-    uniform vec3 waterColor;
-    uniform sampler2D shoreTexture;
-    uniform vec4 shoreBounds;
-    uniform float shoreIntensity;
-  `).replace('vec3 outgoingLight = albedo;', `
-    vec2 shoreUV = vec2((worldPosition.x - shoreBounds.x) / (shoreBounds.z - shoreBounds.x),
-                         (shoreBounds.w + worldPosition.z) / (shoreBounds.w - shoreBounds.y));
-    if (all(greaterThanEqual(shoreUV, vec2(0.0))) && all(lessThanEqual(shoreUV, vec2(1.0)))) {
-      vec4 shore = texture2D(shoreTexture, shoreUV);
-      float amount = shore.a * shoreIntensity;
-      // Ripple normals, the planar reflection and the sun glint remain visible
-      // over the shallow-water colour. Foam already follows the traced shoreline.
-      vec3 shallowSurface = mix(shore.rgb, reflectionSample, reflectance) + specularLight * reflectance;
-      albedo = mix(albedo, shallowSurface, amount);
+  const shoreMap = overlay?.material.map;
+  const hasShore = shoreMap && bounds?.length === 4;
+  uniforms.time = time;
+  uniforms.skyMap = { value: null };
+  uniforms.skyRotation = { value: new THREE.Vector2(1, 0) };
+  uniforms.skyIntensity = { value: 1 };
+  uniforms.planarReflection = { value: true };
+  uniforms.shoreIntensity = { value: 1 };
+  if (hasShore) {
+    uniforms.shoreTexture = { value: shoreMap };
+    uniforms.shoreBounds = { value: new THREE.Vector4(...bounds) };
+    mat.defines.HAS_SHORE = 1;
+  }
+  mat.fragmentShader = /* glsl */ `
+    uniform sampler2D normalSampler, skyMap, mirrorSampler;
+    uniform vec2 skyRotation;
+    uniform vec3 sunDirection, sunColor, waterColor;
+    uniform float time, skyIntensity;
+    uniform bool planarReflection;
+    #ifdef HAS_SHORE
+      uniform sampler2D shoreTexture;
+      uniform vec4 shoreBounds;
+      uniform float shoreIntensity;
+    #endif
+    varying vec4 mirrorCoord, worldPosition;
+    #include <common>
+    #include <fog_pars_fragment>
+    #include <logdepthbuf_pars_fragment>
+
+    // Smooth, non-repeating drift breaks up the regular wind bands baked
+    // into the venue normal map. The field varies over patches of open sea.
+    vec2 windCell(vec2 cell) {
+      vec3 h = fract(cell.xyx * vec3(.1031, .1030, .0973));
+      h += dot(h, h.yzx + 33.33);
+      return fract((h.xx + h.yz) * h.zy);
     }
-    vec3 outgoingLight = albedo;
-  `);
+
+    vec2 windField(vec2 point) {
+      vec2 cell = floor(point), f = fract(point);
+      vec2 w = f * f * (3.0 - 2.0 * f);
+      return mix(mix(windCell(cell), windCell(cell + vec2(1, 0)), w.x),
+                 mix(windCell(cell + vec2(0, 1)), windCell(cell + vec2(1, 1)), w.x), w.y) - .5;
+    }
+
+    vec2 swellSlope(vec2 p, float bend) {
+      // A directional spectrum spreads the energy across independent wave
+      // trains. Neighbouring crests group and break up as the periods diverge.
+      vec2 slope = vec2(0.0);
+      for (int i = 0; i < 16; i++) {
+        float j = float(i);
+        float band = fract(.231 + j * .75487767);
+        float azimuth = .24 + 1.94 * (fract(.432 + j * .61803399) - .5);
+        vec2 dir = vec2(cos(azimuth), sin(azimuth));
+        float k = .116 * exp2(4.35 * band);
+        float phase = k * dot(p, dir) - time * sqrt(9.81 * k)
+                    + 6.283 * fract(.18 + j * .41421356)
+                    + bend * (.45 + band);
+        float resolved = 1.0 - smoothstep(.7, 3.1, fwidth(phase));
+        float weight = .020 * (1.0 - .32 * band);
+        slope += dir * (weight * (cos(phase) + .13 * cos(2.0 * phase)) * resolved);
+      }
+      return slope;
+    }
+
+    void main() {
+      #include <logdepthbuf_fragment>
+      vec2 p = worldPosition.xz;
+      float pixelWidth = max(length(dFdx(p)), length(dFdy(p)));
+      float bend = sin(dot(p, vec2(.029, .048))) + .46 * sin(dot(p, vec2(-.058, .017)));
+      vec2 gust = windField(p * .016 + vec2(-.008, .003) * time);
+      vec2 brokenCrests = p + 29.0 * gust + 5.0 * windField(p * .074 + .37 * gust);
+      vec2 slope = swellSlope(brokenCrests, bend) * (.84 + .45 * gust.x);
+      // The venue's band-limited normal map carries wind chop as well as
+      // fine ripples. Independently drifting and rotated bands avoid tiling.
+      vec2 chopUV = vec2(.8 * brokenCrests.x + .6 * brokenCrests.y,
+                        -.6 * brokenCrests.x + .8 * brokenCrests.y) / vec2(104.0, 71.0);
+      vec2 chop = texture2D(normalSampler, chopUV - time * vec2(.014, .005)).rg * 2.0 - 1.0;
+      slope += vec2(.8 * chop.x - .6 * chop.y, .6 * chop.x + .8 * chop.y) * .98;
+      vec2 offshore = texture2D(normalSampler, brokenCrests / vec2(470.0, 326.0) - time * vec2(.008, .002)).rg * 2.0 - 1.0;
+      slope += .42 * offshore;
+      // Short crests follow the onshore breeze, with longer correlation
+      // along the crest. Filter along the projected pixel footprint so wind
+      // detail survives at the very shallow cliff-top viewing angle.
+      vec2 rippleUV = vec2((brokenCrests.y - .12 * brokenCrests.x) / 44.0,
+                           (brokenCrests.x + .12 * brokenCrests.y) / 17.0);
+      rippleUV += vec2(.016 * bend, .029 * sin(dot(p, vec2(.094, -.078))));
+      vec2 fine = texture2D(normalSampler, rippleUV - time * vec2(.007, .045)).rg * 2.0 - 1.0;
+      vec2 ripple = vec2(fine.y - .12 * fine.x, fine.x + .12 * fine.y);
+      slope += 1.13 * ripple;
+      vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
+      vec3 V = normalize(cameraPosition - worldPosition.xyz);
+      vec3 reflected = reflect(-V, N);
+      // Average the unresolved facets inside the reflected sky cone. This
+      // softens broad colour patches while leaving small facets visible.
+      reflected.y = mix(.13 + .40 * V.y, max(.012, reflected.y), .63);
+      reflected.xz = vec2(dot(reflected.xz, vec2(skyRotation.x, -skyRotation.y)),
+                          dot(reflected.xz, skyRotation.yx));
+      vec3 sky = texture2D(skyMap, equirectUv(normalize(reflected))).rgb * skyIntensity;
+      // Preserve the actual cliff reflection at close range. At sea use the
+      // directional sky reflection, which also works without a mirror pass.
+      if (planarReflection) {
+        float distanceToEye = length(cameraPosition - worldPosition.xyz);
+        vec2 projected = mirrorCoord.xy / mirrorCoord.w + N.xz * (.009 + 1.3 / distanceToEye);
+        vec3 coastline = texture2D(mirrorSampler, projected).rgb;
+        sky = mix(sky, coastline, .66 * (1.0 - smoothstep(60.0, 240.0, distanceToEye)));
+      }
+      float facing = clamp(dot(V, N), .0, 1.0);
+      float fresnel = .022 + .978 * pow(1.0 - facing, 5.0);
+      // Subpixel facets average out at the horizon. Retain some water body
+      // colour even at grazing angles so the horizon has a readable edge.
+      fresnel = .54 * fresnel + .035;
+      float sunlit = max(dot(N, sunDirection), 0.0);
+      vec3 body = waterColor * (.69 + .38 * sunlit + .26 * dot(slope, normalize(V.xz + vec2(.0001))));
+      vec3 water = mix(body, sky, fresnel);
+      float facet = dot(ripple, .76 * sunDirection.xz + .40 * V.xz);
+      water *= 1.0 + clamp(1.85 * facet, -.22, .25);
+      water += (.10 * sky + .12 * body) * smoothstep(.045, .16, facet);
+
+      // Rough microfacet sun glitter. Broaden the lobe as fine ripples fall
+      // below a pixel so that distant highlights blend instead of flickering.
+      vec3 H = normalize(V + sunDirection);
+      float rough = mix(.070, .135, smoothstep(.35, 5.0, pixelWidth));
+      float a2 = rough * rough;
+      float ndh = max(dot(N, H), 0.0);
+      float d = 1.0 + (a2 - 1.0) * ndh * ndh;
+      float distribution = a2 / (PI * d * d);
+      float glintFresnel = .022 + .978 * pow(1.0 - max(dot(V,H), 0.0), 5.0);
+      vec3 glint = sunColor * (distribution * glintFresnel * sunlit / max(.19, facing + sunlit));
+      #ifdef HAS_SHORE
+        vec2 extent = shoreBounds.zw - shoreBounds.xy;
+        vec2 surge = vec2(1.05, .24) * sin(p.x * .29 + p.y * .073 - time * 1.05 + .5 * bend);
+        vec2 shoreUV = (vec2(p.x - shoreBounds.x, shoreBounds.w + p.y) + surge) / extent;
+        if (all(greaterThanEqual(shoreUV, vec2(0.0))) && all(lessThanEqual(shoreUV, vec2(1.0)))) {
+          vec4 shore = texture2D(shoreTexture, shoreUV);
+          vec3 shallows = mix(shore.rgb, sky, .55 * fresnel);
+          water = mix(water, shallows, shore.a * shoreIntensity);
+        }
+      #endif
+      gl_FragColor = vec4(water + glint, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      #include <fog_fragment>
+    }
+  `;
   mat.needsUpdate = true;
 }
 
-// The v29 venue's high-quality mode renders one Water.js surface. Its GLB
-// shoreline supplies both the colour of the shallows and the mapped surf.
-function createVenueWater(root, normals, time) {
-  let baseOcean, overlay;
+// Both quality settings share the same animated sea and traced surf. The
+// lightweight path samples the current sky directly and skips planar captures.
+function createVenueWater(root, normals, time, anisotropy) {
+  let overlay;
   root.traverse(object => {
     if (!object.isMesh) return;
     if (object.userData.surface === 'shoreOverlay') {
       overlay = object;
-      overlay.material.depthWrite = false;
-      overlay.material.transparent = true;
+      overlay.visible = false;
     }
-    if (object.userData.surface === 'ocean' || object.name === '海面') baseOcean = object;
+    if (object.userData.surface === 'ocean' || object.name === '海面') object.visible = false;
   });
   normals.wrapS = normals.wrapT = THREE.RepeatWrapping;
+  normals.anisotropy = Math.min(16, anisotropy);
   const ocean = new Water(new THREE.PlaneGeometry(42000, 42000), {
     textureWidth: 512,
     textureHeight: 512,
     waterNormals: normals,
-    sunDirection: new THREE.Vector3(),
-    sunColor: MOODS.day.waterSunColor,
-    waterColor: MOODS.day.waterColor,
-    distortionScale: 1.8,
     fog: true,
   });
   ocean.rotation.x = -Math.PI / 2;
   ocean.position.set(-25, -31.02, 20);
   ocean.name = 'AYANA SKY · 海面';
-  ocean.material.uniforms.time = { get value() { return time.value * .35; } };
-  blendNearshoreWater(ocean, overlay);
+  configureOceanSurface(ocean, overlay, time);
+  const uniforms = ocean.material.uniforms;
+  const capture = ocean.onBeforeRender;
+  const lastView = new THREE.Matrix4(), lastProjection = new THREE.Matrix4();
+  let lastBackground, lastCapture = -Infinity;
+  ocean.onBeforeRender = function(renderer, scene, camera) {
+    if (!uniforms.planarReflection.value || scene.overrideMaterial) return;
+    const now = performance.now();
+    if (lastBackground === scene.background && lastView.equals(camera.matrixWorld)
+        && lastProjection.equals(camera.projectionMatrix) && now - lastCapture < 280) return;
+    capture.call(ocean, renderer, scene, camera);
+    lastView.copy(camera.matrixWorld);
+    lastProjection.copy(camera.projectionMatrix);
+    lastBackground = scene.background;
+    lastCapture = now;
+  };
   root.add(ocean);
-
   function setQuality(high) {
-    // Older venue exports can lack a static sea. Keep their reflective sea visible.
-    ocean.visible = high || !baseOcean;
-    if (baseOcean) baseOcean.visible = !ocean.visible;
-    if (overlay) overlay.visible = !ocean.visible;
+    uniforms.planarReflection.value = high;
+    lastCapture = -Infinity;
   }
-  return { uniforms: ocean.material.uniforms, overlay, setQuality };
+  return { uniforms, setQuality };
 }
 
 export async function createEnvironment({ scene, renderer, root, assets, time }) {
@@ -239,7 +380,7 @@ export async function createEnvironment({ scene, renderer, root, assets, time })
     new THREE.TextureLoader().loadAsync(assets.waterNormals),
   ]);
   twilight.mapping = THREE.EquirectangularReflectionMapping;
-  const skies = { day: buildDaylightSky(MOODS.day), sunset: buildDaylightSky(MOODS.sunset, clouds), twilight };
+  const skies = { day: buildDaylightSky(MOODS.day), sunset: buildDaylightSky(MOODS.sunset, clouds, twilight), twilight };
   clouds.dispose();
 
   const sun = new THREE.Mesh(
@@ -247,7 +388,7 @@ export async function createEnvironment({ scene, renderer, root, assets, time })
     new THREE.MeshBasicMaterial({ fog: false }),
   );
   const moon = createMoon();
-  const { uniforms: water, overlay, setQuality } = createVenueWater(root, normals, time);
+  const { uniforms: water, setQuality } = createVenueWater(root, normals, time, renderer.capabilities.getMaxAnisotropy());
 
   const key = new THREE.DirectionalLight();
   key.target.position.set(-10, 0, 26);
@@ -284,7 +425,7 @@ export async function createEnvironment({ scene, renderer, root, assets, time })
     const direction = sunDirFromAngles(mood.elevation, mood.azimuth);
     moon.visible = name === 'twilight';
     sun.visible = !moon.visible;
-    sun.scale.setScalar(name === 'day' ? .267 / .46 : 1);
+    sun.scale.setScalar(.267 / .46);
     sun.position.copy(direction).multiplyScalar(18000);
     sun.material.color.setHex(mood.sunColor).multiplyScalar(name === 'day' ? 18 : 12);
 
@@ -304,9 +445,10 @@ export async function createEnvironment({ scene, renderer, root, assets, time })
     water.sunDirection.value.copy(direction);
     water.sunColor.value.setHex(mood.waterSunColor);
     water.waterColor.value.setHex(mood.waterColor);
-    water.daylightWater.value = name === 'day' ? 1 : 0;
+    water.skyMap.value = skies[name];
+    water.skyRotation.value.set(Math.cos(mood.bgRotationY), Math.sin(mood.bgRotationY));
+    water.skyIntensity.value = mood.bgIntensity;
     water.shoreIntensity.value = mood.shoreIntensity;
-    if (overlay) overlay.material.opacity = mood.shoreIntensity;
     for (const bulb of bulbs) bulb.emissiveIntensity = mood.lanternEmissive;
     for (const lamp of lamps) lamp.intensity = mood.lanternLight;
     renderer.shadowMap.needsUpdate = true;

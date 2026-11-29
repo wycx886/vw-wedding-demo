@@ -77,16 +77,23 @@ function saveSelection(tour){
  document.querySelector('#prop-section').href=url.href;
 }
 const motion=document.querySelector('#motion'),walk=document.querySelector('#walk');
-let moving=params.get('tour')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches, touring=false, walkTime=0,lastFrame=0;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let moving=!reducedMotion.matches, touring=false, walkTime=0,lastFrame=0;
 function updateTool(button,pressed,label,action){
  button.querySelector('.tool-label').textContent=label;
  button.setAttribute('aria-pressed',String(pressed));
  button.setAttribute('aria-label',action);
  button.title=action;
 }
-function motionLabel(){updateTool(motion,moving,'海风',moving?'暂停海风':'开启海风')}
-motionLabel();
-motion.onclick=()=>{moving=!moving;motionLabel()};
+function setAmbientMotion(enabled){
+ moving=enabled;
+ lastFrame=0;
+ updateTool(motion,moving,'海浪',moving?'暂停海浪与海风':'开启海浪与海风');
+}
+setAmbientMotion(moving);
+motion.onclick=()=>setAmbientMotion(!moving);
+reducedMotion.addEventListener('change',event=>setAmbientMotion(!event.matches));
+document.addEventListener('visibilitychange',()=>{lastFrame=0});
 function stopWalk(){
  const wasTouring=touring;
  touring=false;
