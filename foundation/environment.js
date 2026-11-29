@@ -81,10 +81,16 @@ function sunDirFromAngles(elevDeg, azimDeg) {
   return new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
 }
 
+const skyDistance = 18000;
+
+// Art-directed angular diameters keep the discs legible from the lawn in a wide shot.
+function skyDiscGeometry(diameterDegrees) {
+  const radius = skyDistance * Math.sin(THREE.MathUtils.degToRad(diameterDegrees / 2));
+  return new THREE.SphereGeometry(radius, 64, 40);
+}
+
 function createMoon() {
-  const distance = 18000;
-  const radius = distance * Math.tan(THREE.MathUtils.degToRad(0.52));
-  const geometry = new THREE.SphereGeometry(radius, 64, 40);
+  const geometry = skyDiscGeometry(2.3);
   const normals = geometry.attributes.normal;
   const colors = new Float32Array(normals.count * 3);
   const normal = new THREE.Vector3();
@@ -97,7 +103,7 @@ function createMoon() {
   }
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   const disc = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
-  disc.position.copy(direction).multiplyScalar(distance);
+  disc.position.copy(direction).multiplyScalar(skyDistance);
   disc.visible = false;
   return disc;
 }
@@ -384,7 +390,7 @@ export async function createEnvironment({ scene, renderer, root, assets, time })
   clouds.dispose();
 
   const sun = new THREE.Mesh(
-    new THREE.SphereGeometry(18000 * Math.tan(THREE.MathUtils.degToRad(.46)), 48, 24),
+    skyDiscGeometry(1.8),
     new THREE.MeshBasicMaterial({ fog: false }),
   );
   const moon = createMoon();
@@ -425,8 +431,7 @@ export async function createEnvironment({ scene, renderer, root, assets, time })
     const direction = sunDirFromAngles(mood.elevation, mood.azimuth);
     moon.visible = name === 'twilight';
     sun.visible = !moon.visible;
-    sun.scale.setScalar(.267 / .46);
-    sun.position.copy(direction).multiplyScalar(18000);
+    sun.position.copy(direction).multiplyScalar(skyDistance);
     sun.material.color.setHex(mood.sunColor).multiplyScalar(name === 'day' ? 18 : 12);
 
     key.position.copy(key.target.position).addScaledVector(direction, 145);

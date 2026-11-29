@@ -24,25 +24,38 @@ const occlusion=new N8AOPass(scene,camera,Math.max(1,stage.clientWidth),Math.max
 Object.assign(occlusion.configuration,{gammaCorrection:false,halfRes:true,aoRadius:.20,distanceFalloff:.65,intensity:1.08});
 const bloom=new UnrealBloomPass(new T.Vector2(stage.clientWidth||1,stage.clientHeight||1),0,.35,1);
 composer.addPass(occlusion);composer.addPass(bloom);composer.addPass(new SMAAPass());composer.addPass(new OutputPass());
-const viewNames=['guests','flowers','layout','petals'];
+const viewNames=['guests','flowers','layout','petals','sky'];
 let selectedView=0;
 let ready=false;
 
 // Keep the stone arc tips and the entrance on the seventh lawn tier in frame.
 // Only widen the lens on narrow screens, so resizing preserves the orbit.
 function updateViewLens(){
- const fov=views[selectedView][2];
+ const fov=viewNames[selectedView]==='sky'?views[0][2]:views[selectedView][2];
  const horizontalFit=2*T.MathUtils.radToDeg(Math.atan(9.8/(30.2*camera.aspect)));
  camera.fov=selectedView===2?Math.max(fov,horizontalFit):fov;
  camera.updateProjectionMatrix();
 }
 function draw(){if(ready)composer.render()}
+function aimAtSky(){
+ const mood=MOODS[activeMood];
+ // Stand on the eastern lawn and frame the disc above the line of sight.
+ camera.position.set(10.5,2.4,3.3);
+ controls.target.setFromSphericalCoords(8,T.MathUtils.degToRad(90-mood.elevation+7),T.MathUtils.degToRad(mood.azimuth)).add(camera.position);
+ controls.update();
+}
 function setView(i){
  stopWalk();
  const floralDetails=[views[3],[[.83,1.40,1.52],[1.51,.99,-.51],35],[[.31,1.05,-.1],[0,.51,-1.68],35]];
  selectedView=i;
- const [eye,target]=i===3?floralDetails[activePlan]:views[i];
- updateViewLens();camera.position.copy(local(eye));controls.target.copy(local(target));controls.update();
+ updateViewLens();
+ const sky=viewNames[i]==='sky';
+ controls.maxPolarAngle=sky?Math.PI:Math.PI*.49;
+ if(sky)aimAtSky();
+ else{
+  const [eye,target]=i===3?floralDetails[activePlan]:views[i];
+  camera.position.copy(local(eye));controls.target.copy(local(target));controls.update();
+ }
  viewBtns.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
  saveSelection(false);
  draw();
@@ -179,6 +192,7 @@ async function init(){
   bloom.threshold=MOODS[name].bloomThreshold;
   moodButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mood===name)));
   document.querySelector('#current-mood').textContent=moodButtons.find(b=>b.dataset.mood===name).querySelector('.mood-name').textContent;
+  if(viewNames[selectedView]==='sky')aimAtSky();
   saveSelection();
   draw();
  }

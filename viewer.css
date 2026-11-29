@@ -145,7 +145,7 @@ body[data-load=error] .status-back { display: inline; }
   #mood-choices button { flex-direction: row; gap: 7px; min-height: 38px; }
   .materials-link { padding: 6px 0 0; min-height: 36px; margin: 0; }
   .camera-dock { gap: 4px; min-height: 58px; padding: 5px max(6px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left)); }
-  .lens-group { flex: 4; }
+  .lens-group { flex: 5; }
   .action-group { flex: 3; padding-left: 5px; }
   .lens-group, .action-group { gap: 1px; }
   .camera-dock button { flex: 1 1 0; min-width: 0; min-height: 46px; font-size: 11px; flex-direction: column; gap: 2px; padding: 2px 0; }
