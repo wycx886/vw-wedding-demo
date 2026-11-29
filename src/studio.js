@@ -17,7 +17,7 @@ const controls=new OrbitControls(camera,renderer.domElement);controls.maxDistanc
 const key=new T.DirectionalLight(0xffe5c6,1.85);key.position.set(10,8,-13);key.target.position.set(0,0,4);
 key.castShadow=true;Object.assign(key.shadow.camera,{left:-14,right:14,top:14,bottom:-14,far:60});key.shadow.mapSize.set(2048,2048);key.shadow.normalBias=.024;
 scene.add(key,key.target,new T.HemisphereLight(0xfff5ec,0x746152,.52));
-const planBtns=[...document.querySelectorAll('nav button')],viewBtns=[...document.querySelectorAll('footer [data-view]')];
+const planBtns=[...document.querySelectorAll('#scene-choices button')],viewBtns=[...document.querySelectorAll('footer [data-view]')];
 const views=[[[.12,3.0,14.8],[0,1.08,2.65],38],[[.52,1.60,6.5],[-.22,1.69,-.2],42],[[0,17.8,6],[0,0,4.8],43],[[-.92,1.23,1.15],[-1.53,.77,-.51],35]];
 const axis=new T.Vector3(0,1,0),anchor=new T.Vector3(.14,0,-.28);
 const local=a=>new T.Vector3(...a).applyAxisAngle(axis,13*Math.PI/180).add(anchor);
@@ -72,7 +72,12 @@ photo.onclick=()=>{
  photo.textContent=plate.hidden?'AI 写实表现':'返回 3D';
  if(!plate.hidden)plate.src='./photo'+activePlan+'.jpg';
 };
-function select(i){renderer.shadowMap.needsUpdate=true;activePlan=i;if(!plate.hidden)plate.src='./photo'+i+'.jpg';plans.forEach((g,j)=>g.visible=j===i);planBtns.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));if(viewBtns[3].getAttribute('aria-pressed')==='true')setView(3);else draw()}
+function select(i){
+ const sceneLink=document.querySelector('#scene-section');
+ const address=new URL(sceneLink.href);
+ address.searchParams.set('plan',['crescent','twin','meadow'][i]);sceneLink.href=address.href;
+ document.querySelector('#prop-section').href='./viewer.html?section=props&plan='+address.searchParams.get('plan');
+ renderer.shadowMap.needsUpdate=true;activePlan=i;if(!plate.hidden)plate.src='./photo'+i+'.jpg';plans.forEach((g,j)=>g.visible=j===i);planBtns.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));if(viewBtns[3].getAttribute('aria-pressed')==='true')setView(3);else draw()}
 async function init(){
  const [venue,sky,backdrop,,...config]=await Promise.all([new GLTFLoader().loadAsync('./venue-web.glb',event=>{
   const loaded=(event.loaded/1048576).toFixed(1);

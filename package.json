@@ -8,7 +8,7 @@
     "three": "0.187.0"
   },
   "scripts": {
-    "build": "esbuild src/studio.js --bundle --minify --format=esm --outfile=app.js --legal-comments=linked"
+    "build": "esbuild app=src/studio.js props=src/props.js --bundle --minify --format=esm --outdir=. --legal-comments=linked"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

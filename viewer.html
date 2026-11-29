@@ -1,6 +1,29 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V&amp;W Wedding Demo</title>
 
-<style>*{box-sizing:border-box}body{margin:0;background:#d5d3cb;color:#393b30;font:14px -apple-system,BlinkMacSystemFont,sans-serif}canvas{display:block;touch-action:none}nav,footer,#status{position:fixed;left:50%;transform:translateX(-50%);background:#fffdf4f0;padding:5px;border-radius:23px;box-shadow:0 2px 14px #32291826;white-space:nowrap}nav{top:15px}footer{bottom:15px;max-width:98vw;overflow-x:auto}#status{top:45%;padding:12px 20px}button{cursor:pointer;font:inherit;border:0;background:transparent;color:inherit;border-radius:22px;padding:9px 13px}button[aria-pressed=true]{background:#495140;color:white}@media(max-width:480px){button{font-size:12px;padding:9px}}body{background:#272a24}#plate{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#272a24}nav,footer{z-index:2}body:has(#plate:not([hidden])) footer button:not(#photo){display:none}h1{position:fixed;z-index:2;top:14px;left:18px;margin:0;font:500 18px Georgia,serif;color:#fff;text-shadow:0 1px 5px #382d22}@media(max-width:760px){h1{top:8px;left:12px;font-size:15px}nav{top:32px}}#gallery{position:fixed;z-index:3;bottom:72px;left:14px;color:white;background:#30382fe6;padding:8px 12px;border-radius:16px;text-decoration:none}#materials-link{position:fixed;z-index:3;bottom:72px;left:100px;color:white;background:#30382fe6;padding:8px 12px;border-radius:16px;text-decoration:none}</style>
-<img id="plate" hidden alt="根据当前三维摆位制作的 AI 写实表现图"><a id="gallery" href="./#plans">返回方案</a><a id="materials-link" href="./#elements">基础元素</a><h1>V&amp;W Wedding Demo</h1><nav aria-label="花艺方案"><button>单侧月牙花拱</button><button>错落双星轨弧</button><button>低矮环抱花屿</button></nav><footer aria-label="观察位置"><button data-view>宾客席全景</button><button data-view>花艺近景</button><button data-view>俯看摆位</button><button data-view>花瓣细节</button><button id="motion">暂停海风</button><button id="walk" aria-pressed="false">镜头漫游</button><button id="photo" aria-pressed="false">AI 写实表现</button></footer><div id="status">正在载入场地与花艺…</div><script type="module">
-import('./app.js?web=2').catch(()=>{document.querySelector('#status').textContent='3D 未能启动，可点「返回方案」查看三套预览图。'});
+<style>*{box-sizing:border-box}body{margin:0;background:#d5d3cb;color:#393b30;font:14px -apple-system,BlinkMacSystemFont,sans-serif}canvas{display:block;touch-action:none}nav,footer,#status{position:fixed;left:50%;transform:translateX(-50%);background:#fffdf4f0;padding:5px;border-radius:23px;box-shadow:0 2px 14px #32291826;white-space:nowrap}nav{top:15px}footer{bottom:15px;max-width:98vw;overflow-x:auto}#status{top:45%;padding:12px 20px}button{cursor:pointer;font:inherit;border:0;background:transparent;color:inherit;border-radius:22px;padding:9px 13px}button[aria-pressed=true]{background:#495140;color:white}@media(max-width:480px){button{font-size:12px;padding:9px}}body{background:#272a24}#plate{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#272a24}nav,footer{z-index:2}body:has(#plate:not([hidden])) footer button:not(#photo){display:none}h1{position:fixed;z-index:2;top:14px;left:18px;margin:0;font:500 18px Georgia,serif;color:#fff;text-shadow:0 1px 5px #382d22}@media(max-width:760px){h1{top:8px;left:12px;font-size:15px}nav{top:32px}}#gallery{position:fixed;z-index:3;bottom:72px;left:14px;color:white;background:#30382fe6;padding:8px 12px;border-radius:16px;text-decoration:none}#materials-link{position:fixed;z-index:3;bottom:72px;left:100px;color:white;background:#30382fe6;padding:8px 12px;border-radius:16px;text-decoration:none}
+#sections{display:flex;gap:2px;z-index:3}
+#sections a{padding:8px 15px;border-radius:24px;text-decoration:none;color:inherit}
+#sections a[aria-current=page]{color:white;background:#495140}
+#scene-choices,#prop-choices{top:66px}
+#prop-choices{position:fixed;left:50%;transform:translateX(-50%);background:#fffdf4ed;border-radius:22px;white-space:nowrap;padding:7px 14px}
+#prop-choices select{font:inherit;padding:4px;color:inherit;border:0;background:transparent}
+#prop-choices label{margin-right:8px}
+body.props{background:#e9e6dd}body.props h1{color:#393b30;text-shadow:none}
+body.props #scene-choices,body.props footer{display:none}
+@media(max-width:760px){#scene-choices,#prop-choices{top:82px}}
+</style>
+<img id="plate" hidden alt="根据当前三维摆位制作的 AI 写实表现图"><a id="gallery" href="./#plans">返回方案</a><a id="materials-link" href="./#elements">基础元素</a><h1>V&amp;W Wedding Demo</h1><nav id="sections" aria-label="模型分区"><a id="prop-section" href="./viewer.html?section=props">布置 3D 模型</a><a id="scene-section" href="./viewer.html">场景 3D 模型</a></nav>
+<div id="prop-choices" hidden><label for="specimen">布置物件</label>
+<select id="specimen"><optgroup label="花材"><option value="rose">奶油玫瑰</option><option value="ranunculus">杏色洋牡丹</option><option value="blue">雾蓝绣球</option><option value="lilac">淡紫绣球</option><option value="delphinium">飞燕草</option></optgroup><optgroup label="叶材与草材"><option value="eucalyptus">尤加利</option><option value="pampas">芒草</option></optgroup><optgroup label="家具"><option value="chair">藤编仪式椅</option></optgroup></select></div>
+<nav id="scene-choices" aria-label="场景选择"><button>单侧月牙花拱</button><button>错落双星轨弧</button><button>低矮环抱花屿</button></nav><footer aria-label="观察位置"><button data-view>宾客席全景</button><button data-view>花艺近景</button><button data-view>俯看摆位</button><button data-view>花瓣细节</button><button id="motion">暂停海风</button><button id="walk" aria-pressed="false">镜头漫游</button><button id="photo" aria-pressed="false">AI 写实表现</button></footer><div id="status">正在载入场地与花艺…</div><script type="module">
+const query=new URLSearchParams(location.search);
+const props=query.get('section')==='props';
+document.body.classList.toggle('props',props);
+document.querySelector('#prop-choices').hidden=!props;
+document.querySelector(props?'#prop-section':'#scene-section').setAttribute('aria-current','page');
+if(query.has('plan'))document.querySelector('#scene-section').href='./viewer.html?plan='+encodeURIComponent(query.get('plan'));
+if(props)document.querySelector('#status').textContent='正在载入布置物件…';
+import(props?'./props.js':'./app.js?web=3').catch(()=>{
+ document.querySelector('#status').textContent='3D 未能启动，可点「返回方案」查看预览图。';
+});
 </script></html>

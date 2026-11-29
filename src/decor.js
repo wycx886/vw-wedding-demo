@@ -194,7 +194,18 @@ export function makePlan(plan){
  function chair(radius,theta){
   const x=radius*Math.sin(theta),z=radius*Math.cos(theta),y=.09+(radius-3.4)/1.7*.16-.045;
   const base=matrix(x,y,z,1,1,1,0,theta);
-  function part(g,c,m){add(g,c,base.clone().multiply(m))}
+  chairParts((g,c,m)=>add(g,c,base.clone().multiply(m)));
+ }
+ plan.seatRadii.forEach((r,i)=>plan.seatAngles[i].forEach(a=>{for(const side of [-1,1])chair(r,a*side*Math.PI/180)}));
+ for(const {g,c,ms} of batches.values()){
+  const mesh=new T.InstancedMesh(g,material(c),ms.length);ms.forEach((m,i)=>mesh.setMatrixAt(i,m));
+  mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
+ }
+ group.position.set(.14,0,-.28);group.rotation.y=13*Math.PI/180;group.name=plan.name;
+ return group;
+}
+
+function chairParts(part){
   function stick(a,b,r,c){
    const d=b.clone().sub(a);part(rod,c,new T.Matrix4().compose(a.clone().lerp(b,.5),new T.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize()),V(r,d.length(),r)));
   }
@@ -219,11 +230,24 @@ export function makePlan(plan){
    stick(V(-h*.186,.792+f*.219,.208),V(h*.186,.792+f*.219,.208),.0048,cane);
   }
  }
- plan.seatRadii.forEach((r,i)=>plan.seatAngles[i].forEach(a=>{for(const side of [-1,1])chair(r,a*side*Math.PI/180)}));
- for(const {g,c,ms} of batches.values()){
-  const mesh=new T.InstancedMesh(g,material(c),ms.length);ms.forEach((m,i)=>mesh.setMatrixAt(i,m));
-  mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
+
+export function standaloneProp(id){
+ const group=new T.Group();
+ function part(geometry,name,placement){
+  const mesh=new T.InstancedMesh(geometry,material(name),1);
+  mesh.setMatrixAt(0,placement);
+  group.add(mesh);
  }
- group.position.set(.14,0,-.28);group.rotation.y=13*Math.PI/180;group.name=plan.name;
+ if(id==='chair'){
+  chairParts(part);
+ }else{
+  const specimens={
+   rose:[roses[1],'奶油玫瑰'],ranunculus:[apricot,'杏色洋牡丹'],
+   blue:[clusters[0],'雾蓝绣球'],lilac:[clusters[1],'淡紫绣球'],
+   delphinium:[flowerSpikes[0],'飞燕草'],eucalyptus:[branches[0],'尤加利'],pampas:[plumes[0],'芒草']
+  };
+  const [geometry,name]=specimens[id];
+  part(geometry,name,new T.Matrix4());
+ }
  return group;
 }
