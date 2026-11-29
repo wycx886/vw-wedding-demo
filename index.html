@@ -1,12 +1,35 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>V&amp;W Wedding Demo</title>
 <script>if([...new URLSearchParams(location.search).keys()].some(k=>['plan','view','tour'].includes(k)))location.replace('./viewer.html'+location.search)</script>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#31382e;background:#f7f5ee;font:16px system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:clamp(28px,6vw,80px) 5vw}h1{margin:0 0 .2em;font:normal clamp(38px,7vw,80px)/1.1 Georgia,serif;letter-spacing:-.055em}p{margin:12px 0 34px;color:#596353}.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}a{color:inherit;text-decoration:none}img{width:100%;aspect-ratio:5/3;object-fit:cover;background:#e4e5db;display:block}h2{font-size:18px;font-weight:550;margin:14px 0 7px}.enter{text-decoration:underline;text-underline-offset:4px;font-size:14px}a:focus-visible{outline:3px solid #516948}@media(max-width:700px){.plans{grid-template-columns:1fr;gap:30px}}
-</style>
-<main><h1>V&amp;W Wedding Demo</h1><p>巴厘岛 · AYANA SKY 婚礼花艺方案</p><div class="plans">
-<a href="./viewer.html?plan=crescent"><img src="./preview0.webp" alt="单侧月牙花拱的三维全景"><h2>单侧月牙花拱</h2><span class="enter">进入 3D 预览 →</span></a>
-<a href="./viewer.html?plan=twin"><img src="./preview1.webp" alt="错落双星轨弧的三维全景"><h2>错落双星轨弧</h2><span class="enter">进入 3D 预览 →</span></a>
-<a href="./viewer.html?plan=meadow"><img src="./preview2.webp" alt="低矮环抱花屿的三维全景"><h2>低矮环抱花屿</h2><span class="enter">进入 3D 预览 →</span></a>
-</div></main></html>
+
+.section-nav{display:flex;gap:24px;padding:14px 0;border-block:1px solid #c9ccbf;margin:25px 0 35px}.section-nav a{text-decoration:underline;text-underline-offset:5px}
+section{scroll-margin-top:16px}section>h2{font-size:28px;margin:0 0 14px}
+h3{font-size:18px;font-weight:550;margin:14px 0 5px}
+.plans p,.element p{margin:5px 0 12px;line-height:1.6;font-size:15px}
+#elements{margin-top:60px;border-top:1px solid #c9ccbf;padding-top:34px}
+#elements>p{max-width:46em;line-height:1.7;margin:0 0 20px}
+.catalog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 22px}
+.element img{aspect-ratio:640/460;object-fit:contain;background:#e9e6dd}
+.element small{color:#66715e}.element figure{margin:0}.pair{display:flex;background:#e9e6dd;aspect-ratio:640/460;align-items:center}.pair figure{width:50%;text-align:center}.pair img{width:100%;aspect-ratio:1;object-fit:cover}.pair figcaption{font-size:12px;margin:0 0 4px}
+@media(max-width:700px){.catalog{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.element p{font-size:14px}}
+</style></head><body>
+<main><h1>V&amp;W Wedding Demo</h1><p>巴厘岛 · AYANA SKY 婚礼花艺方案</p><nav class="section-nav" aria-label="首页分区"><a href="#plans">布置方案</a><a href="#elements">基础元素</a></nav><section id="plans"><h2>布置方案</h2><div class="plans">
+<a href="./viewer.html?plan=crescent"><img src="./preview0.webp" alt="单侧月牙花拱的三维全景"><h3>单侧月牙花拱</h3><p>花簇沿单侧弧线向上聚拢，另一侧留出海景。</p><span class="enter">进入 3D 预览 →</span></a>
+<a href="./viewer.html?plan=twin"><img src="./preview1.webp" alt="错落双星轨弧的三维全景"><h3>错落双星轨弧</h3><p>同组花材分成两道内弯的花弧，左高右低。</p><span class="enter">进入 3D 预览 →</span></a>
+<a href="./viewer.html?plan=meadow"><img src="./preview2.webp" alt="低矮环抱花屿的三维全景"><h3>低矮环抱花屿</h3><p>花簇沿圆台后缘低低铺开，前方留出仪式入口。</p><span class="enter">进入 3D 预览 →</span></a>
+</div></section>
+<section id="elements" aria-labelledby="element-title">
+<h2 id="element-title">基础元素</h2>
+<p>三套布置共用以下 6 类植物材料。图中是从场景单独取出的花头、花穗和枝叶；并排展示的绣球是同一种花的两种配色。</p>
+<div class="catalog">
+
+<article class="element"><img loading="lazy" src="./elements/rose.webp" width="640" height="460" style="height:auto" alt="奶油玫瑰的单独三维模型"><h3>奶油玫瑰</h3><small>主花</small><p>奶油白的层叠花瓣构成花簇主体。模型里有收拢、半开和外翻三种花型。</p></article>
+<article class="element"><img loading="lazy" src="./elements/ranunculus.webp" width="640" height="460" style="height:auto" alt="杏色洋牡丹的单独三维模型"><h3>杏色洋牡丹</h3><small>配花</small><p>花瓣细密，穿插在奶油玫瑰之间，为花簇添一点暖杏色。</p></article>
+<article class="element"><div class="pair"><figure><img loading="lazy" src="./elements/blue-hydrangea.webp" alt="雾蓝绣球模型"><figcaption>雾蓝</figcaption></figure><figure><img loading="lazy" src="./elements/lilac-hydrangea.webp" alt="淡紫绣球模型"><figcaption>淡紫</figcaption></figure></div><h3>绣球</h3><small>团块花材</small><p>四瓣小花聚成圆头。雾蓝与淡紫花团衔接相邻花簇，形成连续的花带。</p></article>
+<article class="element"><img loading="lazy" src="./elements/delphinium.webp" width="640" height="460" style="height:auto" alt="飞燕草的单独三维模型"><h3>飞燕草</h3><small>线条花材</small><p>浅蓝色小花沿弯茎向上渐细，从圆形花团中挑出，拉开高低层次。</p></article>
+<article class="element"><img loading="lazy" src="./elements/eucalyptus.webp" width="640" height="460" style="height:auto" alt="尤加利的单独三维模型"><h3>尤加利</h3><small>叶材</small><p>灰绿色叶片沿枝梗成对展开，衬在花头下方，也伸向花丛边缘。</p></article>
+<article class="element"><img loading="lazy" src="./elements/pampas.webp" width="640" height="460" style="height:auto" alt="芒草的单独三维模型"><h3>芒草</h3><small>观赏草</small><p>细穗呈浅金色，点在花弧末端和圆台花带里，让外缘更轻。</p></article>
+</div><p>走道上的散落花瓣是单独摆放的装饰；脚下的短草坪属于 AYANA 场地。以上名称与配色按当前 3D 模型整理，实际用花以花艺师确认为准。</p></section></main></body></html>
