@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="scene" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4.5" width="18" height="15" rx="2"/>
+    <circle cx="15.7" cy="9" r="1.8"/>
+    <path d="M3.5 12.5c3.6-.7 5 1.1 8.1 1.1 3.5 0 5.1-1.7 8.9-.8M3.5 17.2c4.5-2.4 7.2.8 11.8-1.1"/>
+  </symbol>
+  <symbol id="objects" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m12 2.8 8.5 4.8v8.8L12 21.2l-8.5-4.8V7.6L12 2.8Z"/>
+    <path d="m3.8 7.8 8.2 4.7 8.2-4.7M12 12.5v8.3"/>
+  </symbol>
+  <symbol id="gallery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.5" y="3.5" width="6.8" height="6.8" rx="1.2"/>
+    <rect x="13.7" y="3.5" width="6.8" height="6.8" rx="1.2"/>
+    <rect x="3.5" y="13.7" width="6.8" height="6.8" rx="1.2"/>
+    <rect x="13.7" y="13.7" width="6.8" height="6.8" rx="1.2"/>
+  </symbol>
+  <symbol id="leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.2 17.4C2.9 9.7 9.4 5 20.1 3.6c-.2 8.8-3.2 15.2-10.4 15.2-1.3 0-2.4-.5-3.5-1.4Z"/>
+    <path d="M3.8 21c3.1-4.5 7.1-8.7 11.8-12.5"/>
+  </symbol>
+  <symbol id="day" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="4"/>
+    <path d="M12 2.7v2.6M12 18.7v2.6M2.7 12h2.6m13.4 0h2.6M5.4 5.4l1.9 1.9m9.4 9.4 1.9 1.9m0-13.2-1.9 1.9m-9.4 9.4-1.9 1.9"/>
+  </symbol>
+  <symbol id="sunset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 15.5h18M6.8 15.4a5.2 5.2 0 0 1 10.4 0M12 4.1v2.5M4.3 8.1l1.8 1.6m13.6-1.6-1.8 1.6M5.1 19.1c3.2-1.1 4.7 1 7.6.2 2.6-.7 3.8-.8 6.2-.1"/>
+  </symbol>
+  <symbol id="twilight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11.4 3.4a8.8 8.8 0 1 0 9.3 12.1A7.5 7.5 0 0 1 11.4 3.4Z"/>
+    <path d="m17.9 3.2.7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z"/>
+  </symbol>
+  <symbol id="guests" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 5.8c5.2 1.6 12.8 1.6 18 0v12.4c-5.2-1.6-12.8-1.6-18 0V5.8Z"/>
+    <path d="M6.4 13.7c2.7-.7 4.3-2.5 6.5-2.1 1.9.3 2.9 1.4 4.7.9"/>
+  </symbol>
+  <symbol id="flowers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11.1 11.5c-2.3 1.5-4.3-.1-3.6-2.2-2.4-.4-2.5-3.1-.2-3.8-.1-2.5 2.5-3.3 3.7-1.2 1.8-1.4 4 .4 2.9 2.4 2.3.9 1.8 3.5-.6 3.6-.3 1.1-1 1.6-2.2 1.2Z"/>
+    <path d="M10.8 11.8c.3 3.3 1.7 6 3.9 8.9M12.3 16.9c-.4-2.1 1.5-5.4 5.7-6.6.6 4-1.8 6.8-5.7 6.6Zm.1 1.6c-3.6.1-6.1-1.4-7.4-4.3 3.7-.2 6.1 1.3 7.4 4.3Z"/>
+  </symbol>
+  <symbol id="layout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="5.5" r="2.1"/>
+    <path d="M7.7 8.1a5 5 0 0 0 8.6 0M5.6 10.7a8.3 8.3 0 0 0 12.8 0M3.8 13.5a11.5 11.5 0 0 0 16.4 0M2.7 16.8a15 15 0 0 0 18.6 0"/>
+  </symbol>
+  <symbol id="petals" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.2 8V4.5c0-.7.6-1.3 1.3-1.3H8m8 0h3.5c.7 0 1.3.6 1.3 1.3V8m0 8v3.5c0 .7-.6 1.3-1.3 1.3H16m-8 0H4.5c-.7 0-1.3-.6-1.3-1.3V16"/>
+    <path d="M8 15.9c-1.9-2.2-1.6-5.8.8-7.7 2.6-2.1 5.5-1.8 7.6-1 .7 3.5-.5 6.8-3.4 8.5-2 1.2-3.8 1.1-5 .2Zm.5-.5c2.2-.9 3.8-2.4 4.9-4.3"/>
+  </symbol>
+  <symbol id="wind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.1 8.7h9.3a2.7 2.7 0 1 0-2.7-2.8M2.7 12.6h15.4a2.7 2.7 0 1 0-2.5-3.7M5.4 16.5h7.1a2.4 2.4 0 1 1-2.3 2.7"/>
+  </symbol>
+  <symbol id="walk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m14.9 3.2 6 3.7-6 3.6V3.2Z"/>
+    <path d="M13.2 7.1H9.8a3.4 3.4 0 0 0 0 6.8h5.4a2.6 2.6 0 0 1 0 5.2H7.8"/>
+    <circle cx="5.3" cy="19.1" r="1.9"/>
+  </symbol>
+  <symbol id="photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="6.6" y="3.5" width="14.5" height="14" rx="1.6"/>
+    <path d="M3 7.2v11.7c0 .9.7 1.6 1.6 1.6h12.7M7 15l4-4.2 3.1 2.6 2.5-2.3 4.2 3.5"/>
+    <circle cx="16.1" cy="7.9" r="1.2"/>
+  </symbol>
+  <symbol id="back3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m13.9 7.4 6.8 3.8v6.2l-6.8 3.8-6.8-3.8v-6.2l6.8-3.8Z"/>
+    <path d="m7.5 11.3 6.4 3.6 6.4-3.6m-6.4 3.6v5.5M11.7 5.6H3.3m2.6-2.7L3.2 5.6l2.7 2.7"/>
+  </symbol>
+  <symbol id="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m4.5 12.2 5 5 10.1-10.4"/>
+  </symbol>
+  <symbol id="chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m5.6 9 6.4 6.4L18.4 9"/>
+  </symbol>
+  <symbol id="arrow-up-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 18 18 6M6.8 6h11.3v11.3"/>
+  </symbol>
+  <symbol id="rotate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4.7 16.4c-1.2-.9-1.7-1.9-1.4-3.2.6-2.6 5-5.2 10-5.8 4.8-.5 8 1 7.4 3.5-.7 2.9-5.4 5.6-10.9 6.1"/>
+    <path d="m12 14.5-2.7 2.6 3.4 1.8M11.6 4.8l.6 4.6m.7 5.9.5 4"/>
+  </symbol>
+</svg>

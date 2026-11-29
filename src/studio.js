@@ -8,11 +8,14 @@ import {createLighting} from './lighting.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {buildInstancedWiFiGrass,grassUniforms} from './turf.js';
 import {loadMaterials,makePlan,breezeTime} from './decor.js';
+const stage=document.querySelector('#stage');
+const status=document.querySelector('#status'),statusText=document.querySelector('#status-text');
+const params=new URLSearchParams(location.search);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.08,45000);
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.97;
-document.body.prepend(renderer.domElement);
+stage.prepend(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);controls.maxDistance=55;controls.minDistance=.65;controls.maxPolarAngle=Math.PI*.49;
 const key=new T.DirectionalLight(0xffe5c6,1.85);key.position.set(10,8,-13);key.target.position.set(0,0,4);
 key.castShadow=true;Object.assign(key.shadow.camera,{left:-14,right:14,top:14,bottom:-14,far:60});key.shadow.mapSize.set(2048,2048);key.shadow.normalBias=.024;
@@ -23,7 +26,7 @@ const views=[[[.12,3.0,14.8],[0,1.08,2.65],38],[[.52,1.60,6.5],[-.22,1.69,-.2],4
 const axis=new T.Vector3(0,1,0),anchor=new T.Vector3(.14,0,-.28);
 const local=a=>new T.Vector3(...a).applyAxisAngle(axis,13*Math.PI/180).add(anchor);
 const composer=new EffectComposer(renderer);
-const occlusion=new N8AOPass(scene,camera,innerWidth,innerHeight);
+const occlusion=new N8AOPass(scene,camera,Math.max(1,stage.clientWidth),Math.max(1,stage.clientHeight));
 Object.assign(occlusion.configuration,{gammaCorrection:false,halfRes:true,aoRadius:.20,distanceFalloff:.65,intensity:1.08});
 composer.addPass(occlusion);composer.addPass(new SMAAPass());composer.addPass(new OutputPass());
 const viewNames=['guests','flowers','layout','petals'];
@@ -45,39 +48,58 @@ function setView(i){
  selectedView=i;
  const [eye,target]=i===3?floralDetails[activePlan]:views[i];
  updateViewLens();camera.position.copy(local(eye));controls.target.copy(local(target));controls.update();
- viewBtns.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));draw();
+ viewBtns.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+ saveSelection(false);
+ draw();
 }
 function resize(){
- const width=document.documentElement.clientWidth,height=document.documentElement.clientHeight;
+ const width=stage.clientWidth,height=stage.clientHeight;
+ if(!width||!height)return;
  camera.aspect=width/height;updateViewLens();
  renderer.setSize(width,height);composer.setSize(width,height);draw();
 }
-addEventListener('resize',resize);resize();controls.addEventListener('change',()=>{if(!touring)draw()});
+new ResizeObserver(resize).observe(stage);resize();controls.addEventListener('change',()=>{if(!touring)draw()});
 const plans=[];
 const plate=document.querySelector('#plate'),photo=document.querySelector('#photo');
 const planIds=['crescent','twin','meadow'];
 const moodButtons=[...document.querySelectorAll('#mood-choices [data-mood]')];
 let activePlan=0,activeMood='day';
-function saveSelection(){
+function saveSelection(tour){
+ if(!ready)return;
  const url=new URL(location.href);
  url.searchParams.set('plan',planIds[activePlan]);
  url.searchParams.set('mood',activeMood);
- history.replaceState(null,'',url);
+ url.searchParams.set('view',viewNames[selectedView]);
+ if(tour===true)url.searchParams.set('tour','1');
+ if(tour===false)url.searchParams.delete('tour');
+ if(url.href!==location.href)history.replaceState(null,'',url);
  document.querySelector('#scene-section').href=url.href;
  url.searchParams.set('section','props');
  document.querySelector('#prop-section').href=url.href;
 }
 const motion=document.querySelector('#motion'),walk=document.querySelector('#walk');
-let moving=new URLSearchParams(location.search).get('tour')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches, touring=false, walkTime=0,lastFrame=0;
-function motionLabel(){motion.textContent=moving?'暂停海风':'开启海风'}
+let moving=params.get('tour')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches, touring=false, walkTime=0,lastFrame=0;
+function updateTool(button,pressed,label,action){
+ button.querySelector('.tool-label').textContent=label;
+ button.setAttribute('aria-pressed',String(pressed));
+ button.setAttribute('aria-label',action);
+ button.title=action;
+}
+function motionLabel(){updateTool(motion,moving,'海风',moving?'暂停海风':'开启海风')}
 motionLabel();
 motion.onclick=()=>{moving=!moving;motionLabel()};
-function stopWalk(){touring=false;walk.setAttribute('aria-pressed','false');walk.textContent='镜头漫游'}
+function stopWalk(){
+ const wasTouring=touring;
+ touring=false;
+ updateTool(walk,false,'漫游','开始镜头漫游');
+ if(wasTouring)saveSelection(false);
+}
 const cameraRail=new T.CatmullRomCurve3([[.2,3.0,14.8],[-.4,2.4,11.8],[.52,1.9,8],[-.3,1.56,5.4],[-1.2,1.62,4.4]].map(local));
 const sightRail=new T.CatmullRomCurve3([[0,1.08,2.65],[0,1,1.4],[0,1.13,.6],[-.52,1.18,-.15],[-.62,1.16,-.45]].map(local));
 walk.onclick=()=>{
  if(touring){stopWalk();return}
- setView(0);touring=true;walkTime=0;walk.textContent='停止漫游';walk.setAttribute('aria-pressed','true')
+ setView(0);touring=true;walkTime=0;updateTool(walk,true,'漫游','停止镜头漫游');
+ saveSelection(true);
 };
 controls.addEventListener('start',stopWalk);
 function animate(now){
@@ -95,25 +117,30 @@ function animate(now){
  draw();
 }
 
-photo.onclick=()=>{
- plate.hidden=!plate.hidden;
- photo.setAttribute('aria-pressed',String(!plate.hidden));
- photo.textContent=plate.hidden?'AI 写实表现':'返回 3D';
- if(!plate.hidden)plate.src='./photo'+activePlan+'.jpg';
-};
+function setPhoto(show){
+ plate.hidden=!show;
+ document.body.classList.toggle('photo-mode',show);
+ updateTool(photo,show,show?'返回 3D':'参考图',show?'返回 3D 场景':'查看 AI 参考图');
+ if(show)plate.src='./photo'+activePlan+'.jpg';
+ else draw();
+}
+setPhoto(false);
+photo.onclick=()=>setPhoto(plate.hidden);
 function select(i){
  renderer.shadowMap.needsUpdate=true;
  activePlan=i;
  if(!plate.hidden)plate.src='./photo'+i+'.jpg';
  plans.forEach((g,j)=>g.visible=j===i);
  planBtns.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ document.querySelector('#current-plan').textContent=planBtns[i].querySelector('.choice-name').textContent;
  saveSelection();
  draw();
 }
 async function init(){
  const [venue,,...config]=await Promise.all([new GLTFLoader().loadAsync('./venue-web.glb',event=>{
+  if(document.body.dataset.load==='error')return;
   const loaded=(event.loaded/1048576).toFixed(1);
-  document.querySelector('#status').textContent=event.lengthComputable && event.loaded>=event.total?'正在准备花材与光照…':'正在下载场地 · '+loaded+' MB';
+  statusText.textContent=event.lengthComputable && event.loaded>=event.total?'正在准备花材与光照…':'正在下载场地 · '+loaded+' MB';
  }),loadMaterials(),...[0,1,2].map(i=>fetch('./plan'+i+'.json?layout=2').then(r=>r.json()))]);
  const lawns=[],stones=[],toned=new Set();
  venue.scene.updateMatrixWorld(true);
@@ -142,20 +169,30 @@ async function init(){
   activeMood=name;
   applyMood(name);
   moodButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mood===name)));
+  document.querySelector('#current-mood').textContent=moodButtons.find(b=>b.dataset.mood===name).querySelector('.mood-name').textContent;
   saveSelection();
   draw();
  }
- const params=new URLSearchParams(location.search);
  activePlan=Math.max(0,planIds.indexOf(params.get('plan')));
  const requested=params.get('mood');
  setMood(moodButtons.some(b=>b.dataset.mood===requested)?requested:'day');
- moodButtons.forEach(b=>{b.disabled=false;b.onclick=()=>setMood(b.dataset.mood)});
+ moodButtons.forEach(b=>{b.onclick=()=>setMood(b.dataset.mood)});
  select(activePlan);
  setView(Math.max(0,viewNames.indexOf(params.get('view'))));
- ready=true;draw();
- document.querySelector('#status').hidden=true;
+ composer.render();
+ ready=true;
+ document.body.dataset.load='ready';
+ status.hidden=true;
+ document.querySelectorAll('#scene-choices button, [data-mood], footer button').forEach(button=>{button.disabled=false});
+ saveSelection();
  renderer.shadowMap.autoUpdate=false;
  if(params.get('tour')==='1'&&moving)walk.click();
  requestAnimationFrame(animate);
 }
-init().catch(e=>{document.querySelector('#status').textContent='加载失败 · '+e.message;document.querySelector('#status').title=e.stack;console.error(e)});
+init().catch(e=>{
+ ready=false;
+ document.body.dataset.load='error';
+ status.hidden=false;
+ statusText.textContent='加载失败 · '+e.message;
+ console.error(e);
+});
