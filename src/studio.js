@@ -19,22 +19,39 @@ key.castShadow=true;Object.assign(key.shadow.camera,{left:-14,right:14,top:14,bo
 const hemi=new T.HemisphereLight();
 scene.add(key,key.target,hemi);
 const planBtns=[...document.querySelectorAll('#scene-choices button')],viewBtns=[...document.querySelectorAll('footer [data-view]')];
-const views=[[[.12,3.0,14.8],[0,1.08,2.65],38],[[.52,1.60,6.5],[-.22,1.69,-.2],42],[[0,17.8,6],[0,0,4.8],43],[[-.92,1.23,1.15],[-1.53,.77,-.51],35]];
+const views=[[[.12,3.0,14.8],[0,1.08,2.65],38],[[.52,1.60,6.5],[-.22,1.69,-.2],42],[[0,30.5,10],[0,.55,6],47],[[-.92,1.23,1.15],[-1.53,.77,-.51],35]];
 const axis=new T.Vector3(0,1,0),anchor=new T.Vector3(.14,0,-.28);
 const local=a=>new T.Vector3(...a).applyAxisAngle(axis,13*Math.PI/180).add(anchor);
 const composer=new EffectComposer(renderer);
 const occlusion=new N8AOPass(scene,camera,innerWidth,innerHeight);
 Object.assign(occlusion.configuration,{gammaCorrection:false,halfRes:true,aoRadius:.20,distanceFalloff:.65,intensity:1.08});
 composer.addPass(occlusion);composer.addPass(new SMAAPass());composer.addPass(new OutputPass());
+const viewNames=['guests','flowers','layout','petals'];
+let selectedView=0;
 let ready=false;
+
+// Keep the stone arc tips and the entrance on the seventh lawn tier in frame.
+// Only widen the lens on narrow screens, so resizing preserves the orbit.
+function updateViewLens(){
+ const fov=views[selectedView][2];
+ const horizontalFit=2*T.MathUtils.radToDeg(Math.atan(9.8/(30.2*camera.aspect)));
+ camera.fov=selectedView===2?Math.max(fov,horizontalFit):fov;
+ camera.updateProjectionMatrix();
+}
 function draw(){if(ready)composer.render()}
 function setView(i){
  stopWalk();
  const floralDetails=[views[3],[[.83,1.40,1.52],[1.51,.99,-.51],35],[[.31,1.05,-.1],[0,.51,-1.68],35]];
- const [eye,target,fov]=i===3?floralDetails[activePlan]:views[i];camera.fov=fov;camera.updateProjectionMatrix();camera.position.copy(local(eye));controls.target.copy(local(target));controls.update();
+ selectedView=i;
+ const [eye,target]=i===3?floralDetails[activePlan]:views[i];
+ updateViewLens();camera.position.copy(local(eye));controls.target.copy(local(target));controls.update();
  viewBtns.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));draw();
 }
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);draw()}
+function resize(){
+ const width=document.documentElement.clientWidth,height=document.documentElement.clientHeight;
+ camera.aspect=width/height;updateViewLens();
+ renderer.setSize(width,height);composer.setSize(width,height);draw();
+}
 addEventListener('resize',resize);resize();controls.addEventListener('change',()=>{if(!touring)draw()});
 const plans=[];
 const plate=document.querySelector('#plate'),photo=document.querySelector('#photo');
@@ -97,14 +114,13 @@ async function init(){
  const [venue,,...config]=await Promise.all([new GLTFLoader().loadAsync('./venue-web.glb',event=>{
   const loaded=(event.loaded/1048576).toFixed(1);
   document.querySelector('#status').textContent=event.lengthComputable && event.loaded>=event.total?'正在准备花材与光照…':'正在下载场地 · '+loaded+' MB';
- }),loadMaterials(),...[0,1,2].map(i=>fetch('./plan'+i+'.json').then(r=>r.json()))]);
+ }),loadMaterials(),...[0,1,2].map(i=>fetch('./plan'+i+'.json?layout=2').then(r=>r.json()))]);
  const lawns=[],stones=[],toned=new Set();
  venue.scene.updateMatrixWorld(true);
  venue.scene.traverse(o=>{
   if(!o.isMesh)return;
   o.receiveShadow=true;
   const name=o.name+' '+o.parent.name;
-  if(o.userData.surface==='shoreOverlay'||o.userData.surface==='ocean'||o.name==='海面')o.visible=false;
   o.castShadow=/树|绿篱|草阶|灌木|圆台|雕塑/.test(name);
   if(o.userData.wifiGrass||/草阶.*缓坡草面|圆台周围/.test(name))lawns.push(o);
   if(/原有圆台|草阶[1-7].*(石面|石材立面)/.test(name))stones.push(o);
@@ -115,8 +131,11 @@ async function init(){
    if(mat.map)mat.map.anisotropy=8;
   }
  });
- scene.add(venue.scene,...buildInstancedWiFiGrass(lawns,stones));
+ scene.add(venue.scene);
  config.forEach(c=>{const g=makePlan(c);plans.push(g);scene.add(g)});
+ // The three arrangements share one aisle footprint on the upper lawn.
+ plans[0].updateMatrixWorld(true);
+ scene.add(...buildInstancedWiFiGrass(lawns,[...stones,plans[0].getObjectByName('仪式通道')]));
  planBtns.forEach((b,i)=>b.onclick=()=>select(i));viewBtns.forEach((b,i)=>b.onclick=()=>setView(i));
  const applyMood=await createLighting({scene,renderer,key,hemi,venue:venue.scene,time:breezeTime});
  function setMood(name){
@@ -132,7 +151,7 @@ async function init(){
  setMood(moodButtons.some(b=>b.dataset.mood===requested)?requested:'day');
  moodButtons.forEach(b=>{b.disabled=false;b.onclick=()=>setMood(b.dataset.mood)});
  select(activePlan);
- setView(params.get('view')==='petals'?3:params.get('view')==='flowers'?1:0);
+ setView(Math.max(0,viewNames.indexOf(params.get('view'))));
  ready=true;draw();
  document.querySelector('#status').hidden=true;
  renderer.shadowMap.autoUpdate=false;

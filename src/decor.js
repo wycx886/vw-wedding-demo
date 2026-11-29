@@ -167,27 +167,65 @@ export function makePlan(plan){
    if(i%3===0)spray(x,y,z,.40*(1-.26*t),-side*(.16+.46*t),between(-.17,.15),true);
   }
  }
- const center=z=>.64*Math.sin((z-1.3)*.86)*Math.min(1,Math.max(0,(z-1.3)/2));
- const half=z=>.71+.36*Math.exp(-((z-9.7)**2)/1.3);
- const walkY=z=>Math.max(.252,.13+(z-3.4)*.096);
- const points=[],ids=[];
- for(let i=0;i<=120;i++){
-  const z=1.5+(plan.aisleLength-1.5)*i/120;
-  const edge=half(z)*Math.sqrt(1-Math.min(.9999,Math.max(0,(z-plan.aisleLength+.48)/.48))**2);
-  for(const side of [-1,1])points.push(center(z)+side*edge,walkY(z),z);
-  if(i){let j=i*2;ids.push(j-2,j,j-1,j-1,j,j+1)}
+ // Stations are radii from the centre of the v29 dais. The last section
+ // follows the outer arc of the seventh grass terrace, at r = 15.30 m.
+ const end=plan.aisleLength,start=1.5,seventhStone=13.60;
+ const turns=[[start,0],[3.40,.84],[6.65,-.90],[9.95,1.10],[13.10,-1.25],[end,0]];
+ const half=r=>.71+.22*T.MathUtils.smoothstep(r,13.1,end);
+ function aislePoint(r,offset){
+  let i=1;
+  while(i<turns.length-1 && r>turns[i][0])i++;
+  const [lo,a]=turns[i-1],[hi,b]=turns[i];
+  const t=T.MathUtils.clamp((r-lo)/(hi-lo),0,1);
+  const x=T.MathUtils.lerp(a,b,t*t*(3-2*t));
+  const dx=(b-a)*6*t*(1-t)/(hi-lo);
+  const z=Math.sqrt(r*r-x*x);
+  // Widen the radial cross-section on bends to preserve usable width
+  // measured perpendicular to the direction of travel.
+  const stretch=Math.hypot(1,(r*dx-x)/z);
+  const angle=Math.asin(x/r)+offset*stretch/r;
+  const grade=Math.max(.252,.15+(r-3.4)*.16/1.7);
+  const y=r<seventhStone?grade:T.MathUtils.lerp(1.11,1.124,(r-seventhStone)/(end-seventhStone));
+  return V(r*Math.sin(angle),y,r*Math.cos(angle));
  }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(ids);g.computeVertexNormals();
- const walk=new T.Mesh(g,material('#fcf9ef'));walk.receiveShadow=true;group.add(walk);
- for(let i=0;i<350;i++){
-  const z=between(1.9,plan.aisleLength-.36),x=center(z)+between(-.94,.94)*half(z);
-  add(petal,pick(white),matrix(x,walkY(z)+.006,z,.021,.004,.025,0,rand()*tau));
+ const points=[],sidePoints=[],ids=[],sideIds=[];
+ const segments=Math.ceil((end-start)/.075);
+ for(let i=0;i<=segments;i++){
+  const r=T.MathUtils.lerp(start,end,i/segments);
+  for(const side of [-1,1]){
+   const p=aislePoint(r,side*half(r));
+   points.push(p.x,p.y,p.z);
+   const bottom=T.MathUtils.clamp((r-3.4)*.16/1.7-.045,-.035,1.115);
+   sidePoints.push(p.x,p.y,p.z,p.x,bottom,p.z);
+  }
+  if(i){
+   const j=i*2,k=i*4;
+   ids.push(j-2,j,j-1,j-1,j,j+1);
+   sideIds.push(k-4,k-3,k, k,k-3,k+1, k-2,k+2,k-1, k+2,k+3,k-1);
+  }
  }
+ function addDeckSurface(name,vertices,indices,color){
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  const mesh=new T.Mesh(geometry,material(color));
+  mesh.name=name;mesh.receiveShadow=mesh.castShadow=true;group.add(mesh);
+ }
+ addDeckSurface('仪式通道',points,ids,'#fcf9ef');
+ addDeckSurface('通道侧边',sidePoints,sideIds,'#e4dfd2');
+ function scatterPetals(lo,hi,count){
+  for(let i=0;i<count;i++){
+   const r=between(lo,hi),p=aislePoint(r,between(-.94,.94)*half(r));
+   add(petal,pick(white),matrix(p.x,p.y+.006,p.z,.021,.004,.025,0,rand()*tau));
+  }
+ }
+ // Preserve the plan's seed and flower groupings around the guest seats.
+ scatterPetals(1.9,10.04,350);
  for(const [lo,hi,side] of [[2.05,3.6,-1],[4.15,5.55,1],[6.65,7.60,-1]]){
-  for(let z=lo;z<=hi;z+=.15){
-   const x=center(z)+side*(half(z)+.25),r=Math.hypot(x,z);
+  for(let r=lo;r<=hi;r+=.15){
+   const {x,z}=aislePoint(r,side*(half(r)+.45));
    const row=Math.floor((r-3.4)/1.7),ground=row<0?0:.09+row*.16+Math.max(0,(r-3.4-row*1.7-.42))*.0547;
-   const scale=.77+.46*Math.sin(Math.PI*(z-lo)/(hi-lo));
+   const scale=.73+.32*Math.sin(Math.PI*(r-lo)/(hi-lo));
    bouquet(x,ground+.13*scale,z,scale);
   }
  }
@@ -197,6 +235,7 @@ export function makePlan(plan){
   chairParts((g,c,m)=>add(g,c,base.clone().multiply(m)));
  }
  plan.seatRadii.forEach((r,i)=>plan.seatAngles[i].forEach(a=>{for(const side of [-1,1])chair(r,a*side*Math.PI/180)}));
+ scatterPetals(10.04,end-.18,180);
  for(const {g,c,ms} of batches.values()){
   const mesh=new T.InstancedMesh(g,material(c),ms.length);ms.forEach((m,i)=>mesh.setMatrixAt(i,m));
   mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);

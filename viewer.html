@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V&amp;W Wedding Demo</title>
 
-<style>*{box-sizing:border-box}body{margin:0;background:#d5d3cb;color:#393b30;font:14px -apple-system,BlinkMacSystemFont,sans-serif}canvas{display:block;touch-action:none}nav,footer,#status{position:fixed;left:50%;transform:translateX(-50%);background:#fffdf4f0;padding:5px;border-radius:23px;box-shadow:0 2px 14px #32291826;white-space:nowrap}nav{top:15px}footer{bottom:15px;max-width:98vw;overflow-x:auto}#status{top:45%;padding:12px 20px}button{cursor:pointer;font:inherit;border:0;background:transparent;color:inherit;border-radius:22px;padding:9px 13px}button[aria-pressed=true]{background:#495140;color:white}@media(max-width:480px){button{font-size:12px;padding:9px}}body{background:#272a24}#plate{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#272a24}nav,footer{z-index:2}body:has(#plate:not([hidden])) footer button:not(#photo){display:none}h1{position:fixed;z-index:2;top:14px;left:18px;margin:0;font:500 18px Georgia,serif;color:#fff;text-shadow:0 1px 5px #382d22}@media(max-width:760px){h1{top:8px;left:12px;font-size:15px}nav{top:32px}}#gallery{position:fixed;z-index:3;bottom:72px;left:14px;color:white;background:#30382fe6;padding:8px 12px;border-radius:16px;text-decoration:none}#materials-link{position:fixed;z-index:3;bottom:72px;left:100px;color:white;background:#30382fe6;padding:8px 12px;border-radius:16px;text-decoration:none}
+<style>*{box-sizing:border-box}body{margin:0;background:#d5d3cb;color:#393b30;font:14px -apple-system,BlinkMacSystemFont,sans-serif}canvas{display:block;touch-action:none}body>canvas{position:fixed;inset:0;max-width:100%;max-height:100%}nav,footer,#status{position:fixed;left:50%;transform:translateX(-50%);background:#fffdf4f0;padding:5px;border-radius:23px;box-shadow:0 2px 14px #32291826;white-space:nowrap}nav{top:15px}footer{bottom:15px;max-width:98vw;overflow-x:auto}#status{top:45%;padding:12px 20px}button{cursor:pointer;font:inherit;border:0;background:transparent;color:inherit;border-radius:22px;padding:9px 13px}button[aria-pressed=true]{background:#495140;color:white}@media(max-width:480px){button{font-size:12px;padding:9px}}body{background:#272a24}#plate{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#272a24}nav,footer{z-index:2}body:has(#plate:not([hidden])) footer button:not(#photo){display:none}h1{position:fixed;z-index:2;top:14px;left:18px;margin:0;font:500 18px Georgia,serif;color:#fff;text-shadow:0 1px 5px #382d22}@media(max-width:760px){h1{top:8px;left:12px;font-size:15px}nav{top:32px}}#gallery{position:fixed;z-index:3;bottom:72px;left:14px;color:white;background:#30382fe6;padding:8px 12px;border-radius:16px;text-decoration:none}#materials-link{position:fixed;z-index:3;bottom:72px;left:100px;color:white;background:#30382fe6;padding:8px 12px;border-radius:16px;text-decoration:none}
 #sections{display:flex;gap:2px;z-index:3}
 #sections a{padding:8px 15px;border-radius:24px;text-decoration:none;color:inherit}
 #sections a[aria-current=page]{color:white;background:#495140}
@@ -32,7 +32,7 @@ body.props{background:#faf8f2;color:#263629}
 @media(max-width:760px){#mood-choices{top:128px}}
 @media(max-height:480px) and (min-width:761px){#mood-choices{top:68px;left:auto;right:12px;transform:none}}
 </style>
-<img id="plate" hidden alt="根据当前三维摆位制作的 AI 写实表现图"><a id="gallery" href="./#plans">返回方案</a><a id="materials-link" href="./#elements">基础元素</a><h1>V&amp;W Wedding Demo</h1><nav id="sections" aria-label="模型分区"><a id="prop-section" href="./viewer.html?section=props">布置 3D 模型</a><a id="scene-section" href="./viewer.html">场景 3D 模型</a></nav>
+<img id="plate" hidden alt="婚礼花艺方案的 AI 概念参考图"><a id="gallery" href="./#plans">返回方案</a><a id="materials-link" href="./#elements">基础元素</a><h1>V&amp;W Wedding Demo</h1><nav id="sections" aria-label="模型分区"><a id="prop-section" href="./viewer.html?section=props">布置 3D 模型</a><a id="scene-section" href="./viewer.html">场景 3D 模型</a></nav>
 <main id="prop-choices" hidden>
  <header class="catalog-head"><h2>布置物件</h2><p>拖动物件旋转 · 双击复位</p></header>
  <div class="model-grid"></div>
@@ -51,7 +51,7 @@ sceneQuery.delete('section');sceneQuery.delete('item');
 document.querySelector('#scene-section').href='./viewer.html?'+sceneQuery;
 
 if(props)document.querySelector('#status').textContent='正在载入布置物件…';
-import(props?'./props.js?grid=1':'./app.js?web=4').catch(()=>{
+import(props?'./props.js?grid=1':'./app.js?web=5').catch(()=>{
  document.querySelector('#status').textContent='3D 未能启动，可点「返回方案」查看预览图。';
 });
 </script></html>

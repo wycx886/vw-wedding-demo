@@ -1,23 +1,24 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { Water } from 'three/addons/objects/Water.js';
 
 // Lighting and sky calibration from the AYANA SKY v29 foundation viewer.
 const MOODS = {
   day: {
     label: '上午',
-    elevation: 58.7,
+    elevation: 77,
     azimuth: 95,
-    sunColor: 0xfff6e8,
-    sunIntensity: 3.85,
-    hemiSky: 0xd0e6ff,
-    hemiGround: 0x4e5f32,
-    hemiIntensity: 1.05,
-    envIntensity: 0.75,
+    sunColor: 0xfffcf7,
+    sunIntensity: 4.2,
+    hemiSky: 0xc1ddfa,
+    hemiGround: 0x656b4d,
+    hemiIntensity: 0.90,
+    envIntensity: 0.63,
     bgIntensity: 1,
     bgRotationY: THREE.MathUtils.degToRad(95 - 54),
-    exposure: 1.30,
-    fogColor: 0xb6cfdf,
-    fogDensity: 0.000042,
+    exposure: 1.04,
+    fogColor: 0xa5cde4,
+    fogDensity: 0.000030,
     waterColor: 0x11879c,
     waterSunColor: 0xfff4d6,
     lanternEmissive: 0.25,
@@ -99,16 +100,16 @@ function buildDaylightSky(mood, cloudMap) {
   const width = 768, height = 384;
   const pixels = new Uint16Array(width * height * 4);
   const sun = sunDirFromAngles(mood.elevation, mood.azimuth - THREE.MathUtils.radToDeg(mood.bgRotationY));
-  const zenith = new THREE.Color(sunset ? 0x7188ae : 0x348ee6);
-  const horizon = new THREE.Color(sunset ? 0xffb587 : 0xc2e7ff);
-  const glow = new THREE.Color(sunset ? 0xffbb73 : 0xfff9df);
+  const zenith = new THREE.Color(sunset ? 0x7188ae : 0x2477bd);
+  const horizon = new THREE.Color(sunset ? 0xffb587 : 0xa4d1eb);
+  const glow = new THREE.Color(sunset ? 0xffbb73 : 0xfffdf8);
   const color = new THREE.Color();
   const { toHalfFloat, fromHalfFloat } = THREE.DataUtils;
   for (let y = 0; y < height; y++) {
     const v = (y + 0.5) / height;
     const latitude = (v - 0.5) * Math.PI;
     const altitude = Math.sin(latitude);
-    const skyMix = 1 - Math.exp(-Math.max(0, altitude) * (sunset ? 2.9 : 3.8));
+    const skyMix = 1 - Math.exp(-Math.max(0, altitude) * (sunset ? 2.9 : 6.2));
     for (let x = 0; x < width; x++) {
       const u = (x + 0.5) / width;
       const lon = (u - 0.5) * 2 * Math.PI;
@@ -122,8 +123,9 @@ function buildDaylightSky(mood, cloudMap) {
         const sample = fromHalfFloat(data[index + 1]);
         color.multiplyScalar(0.70 + 0.58 * sample / (1.8 + sample));
       }
-      const halo = (sunset ? 0.48 : 0.16) * Math.exp(-distance * 8)
-        + (sunset ? 1.8 : 3.6) * Math.exp(-distance * 490);
+      const halo = sunset
+        ? 0.48 * Math.exp(-distance * 8) + 1.8 * Math.exp(-distance * 490)
+        : 0.12 * Math.exp(-distance * 16) + 2.4 * Math.exp(-distance * 760);
       color.r += halo * glow.r;
       color.g += halo * glow.g;
       color.b += halo * glow.b;
@@ -142,65 +144,74 @@ function buildDaylightSky(mood, cloudMap) {
   return texture;
 }
 
-// Sample the same sky as the background for distant ocean reflections. This
-// avoids rendering the high-poly wedding flowers a second time for every frame.
-function createOcean(normals, time) {
-  normals.wrapS = normals.wrapT = THREE.RepeatWrapping;
-  const material = new THREE.ShaderMaterial({
-    fog: true,
-    uniforms: {
-      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-      time,
-      normals: { value: normals },
-      sky: { value: null },
-      rotation: { value: 0 },
-      intensity: { value: 1 },
-      direction: { value: new THREE.Vector3() },
-      base: { value: new THREE.Color() },
-      sparkle: { value: new THREE.Color() },
-    },
-    vertexShader: `
-      varying vec3 point;
-      #include <fog_pars_vertex>
-      void main() {
-        vec4 world = modelMatrix * vec4(position, 1.);
-        vec4 mvPosition = viewMatrix * world;
-        point = world.xyz;
-        gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
-      }`,
-    fragmentShader: `
-      varying vec3 point;
-      uniform float time, rotation, intensity;
-      uniform sampler2D normals, sky;
-      uniform vec3 direction, base, sparkle;
-      #include <common>
-      #include <fog_pars_fragment>
-      void main() {
-        vec2 uv = point.xz;
-        vec2 ripple = texture2D(normals, uv / 103. + time * vec2(.013,.006)).rg
-                    + texture2D(normals, uv.yx / 83. - time * vec2(.009,.015)).rg - 1.;
-        vec3 eye = normalize(cameraPosition - point);
-        vec3 normal = normalize(vec3(ripple.x * .40, 1., ripple.y * .40));
-        vec3 reflection = reflect(-eye, normal);
-        reflection.y = abs(reflection.y);
-        float c = cos(rotation), s = sin(rotation);
-        vec3 skyDir = vec3(c * reflection.x - s * reflection.z, reflection.y,
-                           s * reflection.x + c * reflection.z);
-        vec3 reflected = texture2D(sky, equirectUv(skyDir)).rgb * intensity;
-        float fresnel = .13 + .83 * pow(1. - clamp(dot(eye, normal), 0., 1.), 5.);
-        float highlight = pow(max(0., dot(reflection, direction)), 340.);
-        gl_FragColor = vec4(mix(base * (.48 + max(0., normal.y) * .18), reflected, fresnel)
-                             + 2. * highlight * sparkle, 1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        #include <fog_fragment>
-      }`,
+function blendNearshoreWater(ocean, overlay) {
+  const mat = ocean.material;
+  mat.uniforms.daylightWater = { value: 1 };
+  mat.uniforms.shoreIntensity = { value: 1 };
+  mat.fragmentShader = mat.fragmentShader.replace('uniform vec3 waterColor;',
+    'uniform vec3 waterColor;\nuniform float daylightWater;').replace('vec3 albedo = mix(', `
+    float dayBody = daylightWater * smoothstep(0.022, 0.14, eyeDirection.y);
+    vec3 sunlitWater = waterColor * (0.62 + 0.38 * max(dot(surfaceNormal, sunDirection), 0.0));
+    scatter = mix(scatter, sunlitWater, 0.70 * dayBody);
+    diffuseLight *= mix(vec3(1.0), vec3(0.08, 0.71, 0.97), dayBody);
+    reflectance *= 1.0 - 0.40 * dayBody;
+    vec3 albedo = mix(`);
+  const bounds = overlay?.userData.shoreBounds;
+  const map = overlay?.material.map;
+  if (!map || !Array.isArray(bounds) || bounds.length !== 4) return;
+  mat.uniforms.shoreTexture = { value: map };
+  mat.uniforms.shoreBounds = { value: new THREE.Vector4(...bounds) };
+  mat.fragmentShader = mat.fragmentShader.replace('uniform vec3 waterColor;', `
+    uniform vec3 waterColor;
+    uniform sampler2D shoreTexture;
+    uniform vec4 shoreBounds;
+    uniform float shoreIntensity;
+  `).replace('vec3 outgoingLight = albedo;', `
+    vec2 shoreUV = vec2((worldPosition.x - shoreBounds.x) / (shoreBounds.z - shoreBounds.x),
+                         (shoreBounds.w + worldPosition.z) / (shoreBounds.w - shoreBounds.y));
+    if (all(greaterThanEqual(shoreUV, vec2(0.0))) && all(lessThanEqual(shoreUV, vec2(1.0)))) {
+      vec4 shore = texture2D(shoreTexture, shoreUV);
+      float amount = shore.a * shoreIntensity;
+      // Ripple normals, the planar reflection and the sun glint remain visible
+      // over the shallow-water colour. Foam already follows the traced shoreline.
+      vec3 shallowSurface = mix(shore.rgb, reflectionSample, reflectance) + specularLight * reflectance;
+      albedo = mix(albedo, shallowSurface, amount);
+    }
+    vec3 outgoingLight = albedo;
+  `);
+  mat.needsUpdate = true;
+}
+
+// The v29 venue's high-quality mode renders one Water.js surface. Its GLB
+// shoreline supplies both the colour of the shallows and the mapped surf.
+function createVenueWater(venue, normals, time) {
+  let overlay;
+  venue.traverse(object => {
+    if (!object.isMesh) return;
+    if (object.userData.surface === 'shoreOverlay') {
+      overlay = object;
+      overlay.visible = false;
+    }
+    if (object.userData.surface === 'ocean' || object.name === '海面') object.visible = false;
   });
-  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(42000, 42000), material);
+  normals.wrapS = normals.wrapT = THREE.RepeatWrapping;
+  const ocean = new Water(new THREE.PlaneGeometry(42000, 42000), {
+    textureWidth: 512,
+    textureHeight: 512,
+    waterNormals: normals,
+    sunDirection: new THREE.Vector3(),
+    sunColor: MOODS.day.waterSunColor,
+    waterColor: MOODS.day.waterColor,
+    distortionScale: 1.8,
+    fog: true,
+  });
   ocean.rotation.x = -Math.PI / 2;
   ocean.position.set(-25, -31.02, 20);
-  return ocean;
+  ocean.name = 'AYANA SKY · 海面';
+  ocean.material.uniforms.time = { get value() { return time.value * .35; } };
+  blendNearshoreWater(ocean, overlay);
+  venue.add(ocean);
+  return ocean.material.uniforms;
 }
 
 export async function createLighting({ scene, renderer, key, hemi, venue, time }) {
@@ -219,12 +230,12 @@ export async function createLighting({ scene, renderer, key, hemi, venue, time }
     new THREE.MeshBasicMaterial({ fog: false }),
   );
   const moon = createMoon();
-  const ocean = createOcean(normals, time);
-  scene.add(sun, moon, ocean);
+  const water = createVenueWater(venue, normals, time);
+  scene.add(sun, moon);
 
-  // Keep the short-range shadow camera centred on the wedding arrangements.
-  key.target.position.set(.14, 0, 2);
-  key.shadow.camera.far = 85;
+  // Keep both the arch and the entrance on the seventh terrace inside the shadow map.
+  key.target.position.set(1.7, .5, 6);
+  Object.assign(key.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, far: 85 });
   key.shadow.camera.updateProjectionMatrix();
   const lamps = [
     [-23, 2.8, 50.9], [-28.5, 2.8, 50.9], [-10.5, 2.8, 50.9], [.14, 2.2, -.28], [-11, 2.8, 5],
@@ -250,6 +261,7 @@ export async function createLighting({ scene, renderer, key, hemi, venue, time }
     const direction = sunDirFromAngles(mood.elevation, mood.azimuth);
     moon.visible = name === 'twilight';
     sun.visible = !moon.visible;
+    sun.scale.setScalar(name === 'day' ? .267 / .46 : 1);
     sun.position.copy(direction).multiplyScalar(18000);
     sun.material.color.setHex(mood.sunColor).multiplyScalar(name === 'day' ? 18 : 12);
 
@@ -266,13 +278,11 @@ export async function createLighting({ scene, renderer, key, hemi, venue, time }
     renderer.toneMappingExposure = mood.exposure;
     scene.fog = new THREE.FogExp2(mood.fogColor, mood.fogDensity);
 
-    const water = ocean.material.uniforms;
-    water.sky.value = skies[name];
-    water.direction.value.copy(direction);
-    water.rotation.value = mood.bgRotationY;
-    water.intensity.value = mood.bgIntensity;
-    water.base.value.setHex(mood.waterColor);
-    water.sparkle.value.setHex(mood.waterSunColor);
+    water.sunDirection.value.copy(direction);
+    water.sunColor.value.setHex(mood.waterSunColor);
+    water.waterColor.value.setHex(mood.waterColor);
+    water.daylightWater.value = name === 'day' ? 1 : 0;
+    water.shoreIntensity.value = { day: 1, sunset: .34, twilight: .13 }[name];
     for (const bulb of bulbs) bulb.emissiveIntensity = mood.lanternEmissive;
     for (const lamp of lamps) lamp.intensity = mood.lanternLight;
     renderer.shadowMap.needsUpdate = true;
