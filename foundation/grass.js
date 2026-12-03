@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { patchBladeShader } from './landscape.js';
 
 // World-space XZ index of projected stone triangles. The margin surrounds the
 // actual footprint, including bevels and vertical faces, without cutting seams
@@ -105,7 +106,9 @@ export function buildInstancedWiFiGrass(lawns, permanentStone, time) {
       transformed.xz += vec2(wind, wind * 0.6) * tip;
       transformed *= 1.0 - smoothstep(11.0, 32.0, distance(cameraPosition, root));
     `);
+    patchBladeShader(shader); // mowing stripes + warm/dry patches, matching the ground texture
   };
+  mat.customProgramCacheKey = () => 'wifi-blades-striped';
 
   let seed = 20270915;
   const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);

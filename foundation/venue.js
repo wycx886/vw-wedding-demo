@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createEnvironment } from './environment.js';
 import { buildInstancedWiFiGrass, stoneFootprints } from './grass.js';
+import { patchLawnMaterial, buildCliffPlanting } from './landscape.js';
 export { MOODS } from './environment.js';
 
 function instanceRepeatedDetails(root) {
@@ -66,6 +67,7 @@ export async function createVenueFoundation({ scene, renderer, assets, onProgres
     mesh.receiveShadow = !ocean;
     for (const material of [].concat(mesh.material)) {
       if (material.map) material.map.anisotropy = anisotropy;
+      if (/实拍短剪草坪/.test(material.name)) patchLawnMaterial(material);
       if (material.normalMap) material.normalMap.anisotropy = anisotropy;
       if (pool) {
         material.roughness = .05;
@@ -82,6 +84,10 @@ export async function createVenueFoundation({ scene, renderer, assets, onProgres
     }
   });
   instanceRepeatedDetails(root);
+  // Cliff-top bougainvillea band + frangipani/canopy trees on the bare stretches of cliff.
+  const planting = buildCliffPlanting(root);
+  root.add(planting);
+  console.info('cliff planting', JSON.stringify(planting.userData.stats));
   scene.add(root);
   const time = { value: 0 };
   const grass = buildInstancedWiFiGrass(lawns, stone, time);

@@ -28,50 +28,62 @@ export const MOODS = {
     lanternLight: 0.0,
   },
   sunset: {
+    // Merged from Claude's v27: the v29 sunset kept the sun 14° up in a pale blue
+    // sky. The real SKY Deck sunset (官网 meetings-3) is a low sun on an orange
+    // horizon, so the visible disc and its sea glitter sit 2.4° above the horizon
+    // while the key light stays a little higher to keep golden light on the lawn.
     label: '夕阳',
-    elevation: 14,
+    elevation: 7.5,
+    discElevation: 2.4,
     azimuth: -102,
-    sunColor: 0xffd7a4,
-    sunIntensity: 3.05,
-    hemiSky: 0xcbdff2,
-    hemiGround: 0x767568,
-    hemiIntensity: 0.95,
-    envIntensity: 0.72,
+    sunColor: 0xff9a4d,
+    discColor: 0xffb070,
+    sunIntensity: 3.6,
+    hemiSky: 0xffb784,
+    hemiGround: 0x4a3f30,
+    hemiIntensity: 1.1,
+    envIntensity: 0.85,
     bgIntensity: 1,
     bgRotationY: THREE.MathUtils.degToRad(-102 - 50.6),
-    exposure: 1.00,
-    fogColor: 0xb5cfdf,
-    fogDensity: 0.000025,
-    waterColor: 0x246580,
-    waterSunColor: 0xffe4b9,
-    shoreIntensity: 0.72,
+    exposure: 0.62,
+    toneMapping: 'aces',
+    fogColor: 0xe9a477,
+    fogDensity: 0.000022,
+    waterColor: 0x0d2a38,
+    waterSunColor: 0xffb46a,
+    shoreIntensity: 0.5,
     bloomStrength: 0,
     bloomThreshold: 1.15,
-    lanternEmissive: 0.55,
-    lanternLight: 0.3,
+    lanternEmissive: 1.2,
+    lanternLight: 1.2,
   },
   twilight: {
+    // Merged from Claude's v27: blue hour instead of a near-black night. A graded
+    // sky (deep blue zenith, a thin warm band where the sun has set) lights the
+    // scene softly; the crescent moon and the warm lanterns stay as in v29.
     label: '傍晚',
     elevation: 7.5,
+    discElevation: -2,
     azimuth: -101,
-    sunColor: 0x7694d4,
-    sunIntensity: 0.19,
-    hemiSky: 0x355391,
-    hemiGround: 0x151d26,
-    hemiIntensity: 0.22,
-    envIntensity: 0.065,
-    bgIntensity: 0.045,
-    bgRotationY: 4.55,
-    exposure: 0.62,
-    fogColor: 0x203452,
-    fogDensity: 0.000060,
-    waterColor: 0x071a2b,
-    waterSunColor: 0x465675,
-    shoreIntensity: 0.13,
-    bloomStrength: 0.07,
-    bloomThreshold: 1.05,
-    lanternEmissive: 3.6,
-    lanternLight: 6.0,
+    sunColor: 0x7d97d8,
+    sunIntensity: 0.3,
+    hemiSky: 0x40609f,
+    hemiGround: 0x10151e,
+    hemiIntensity: 0.5,
+    envIntensity: 0.9,
+    bgIntensity: 1,
+    bgRotationY: 0,
+    exposure: 1.0,
+    toneMapping: 'aces',
+    fogColor: 0x1d2c4a,
+    fogDensity: 0.000018,
+    waterColor: 0x061626,
+    waterSunColor: 0x2c3650,
+    shoreIntensity: 0.25,
+    bloomStrength: 0.3,
+    bloomThreshold: 1.4,
+    lanternEmissive: 5.0,
+    lanternLight: 9.0,
   },
 };
 
@@ -114,13 +126,13 @@ function buildDaylightSky(mood, sunsetMap, daylightClouds) {
   const sunset = Boolean(sunsetMap);
   const width = 768, height = 384;
   const pixels = new Uint16Array(width * height * 4);
-  const sun = sunDirFromAngles(mood.elevation, mood.azimuth - THREE.MathUtils.radToDeg(mood.bgRotationY));
-  const zenith = new THREE.Color(sunset ? 0x3a90cf : 0x2477bd);
-  const horizon = new THREE.Color(sunset ? 0xf4dcc4 : 0xa4d1eb);
-  const warmHorizon = new THREE.Color(0xffc993);
-  const cloudWhite = new THREE.Color(0xfaf4ec);
+  const sun = sunDirFromAngles(mood.discElevation ?? mood.elevation, mood.azimuth - THREE.MathUtils.radToDeg(mood.bgRotationY));
+  const zenith = new THREE.Color(sunset ? 0x2a4e86 : 0x2477bd);
+  const horizon = new THREE.Color(sunset ? 0xf2a36a : 0xa4d1eb);
+  const warmHorizon = new THREE.Color(0xff7c3c);
+  const cloudWhite = new THREE.Color(sunset ? 0xffb98e : 0xfaf4ec);
   const cloudLight = new THREE.Color();
-  const glow = new THREE.Color(sunset ? 0xffe2b3 : 0xfffdf8);
+  const glow = new THREE.Color(sunset ? 0xffb366 : 0xfffdf8);
   const color = new THREE.Color();
   const { toHalfFloat, fromHalfFloat } = THREE.DataUtils;
   for (let y = 0; y < height; y++) {
@@ -130,7 +142,7 @@ function buildDaylightSky(mood, sunsetMap, daylightClouds) {
     // From the lawn the top of the sea-facing frame is only about 10° high.
     // Confine the warm horizon to its first few degrees, leaving blue above.
     const skyMix = sunset
-      ? THREE.MathUtils.smoothstep(altitude, 0.008, 0.134)
+      ? THREE.MathUtils.smoothstep(altitude, 0.004, 0.22)
       : 1 - Math.exp(-Math.max(0, altitude) * 6.2);
     for (let x = 0; x < width; x++) {
       const u = (x + 0.5) / width;
@@ -140,7 +152,7 @@ function buildDaylightSky(mood, sunsetMap, daylightClouds) {
       color.lerpColors(horizon, zenith, skyMix);
       if (sunset) {
         // Keep the peach airlight low on the sunward side of the horizon.
-        color.lerp(warmHorizon, 0.77 * Math.exp(-distance * 4.5) * (1 - skyMix));
+        color.lerp(warmHorizon, 0.85 * Math.exp(-distance * 2.2) * (1 - skyMix));
         const { width: w, height: h, data } = sunsetMap.image;
         const index = 4 * (Math.floor((1 - v) * h) * w + Math.floor(u * w));
         const sample = fromHalfFloat(data[index + 1]);
@@ -158,7 +170,7 @@ function buildDaylightSky(mood, sunsetMap, daylightClouds) {
         color.lerp(cloudLight.copy(cloudWhite).multiplyScalar(light), density);
       }
       const halo = sunset
-        ? 0.22 * Math.exp(-distance * 24) + 1.6 * Math.exp(-distance * 540)
+        ? 0.55 * Math.exp(-distance * 18) + 2.2 * Math.exp(-distance * 540)
         : 0.12 * Math.exp(-distance * 16) + 2.4 * Math.exp(-distance * 760);
       color.r += halo * glow.r;
       color.g += halo * glow.g;
@@ -168,6 +180,43 @@ function buildDaylightSky(mood, sunsetMap, daylightClouds) {
       pixels[i + 1] = toHalfFloat(color.g);
       pixels[i + 2] = toHalfFloat(color.b);
       pixels[i + 3] = toHalfFloat(1);
+    }
+  }
+  const texture = new THREE.DataTexture(pixels, width, height, THREE.RGBAFormat, THREE.HalfFloatType);
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.LinearSRGBColorSpace;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+// Blue hour (merged from Claude's v27): deep-blue zenith, periwinkle mid sky and a
+// thin warm band toward the point where the sun has set. Used as background,
+// environment light and sea reflection, like the daylight panoramas.
+function buildBlueHourSky(mood) {
+  const width = 512, height = 256;
+  const pixels = new Uint16Array(width * height * 4);
+  const sun = sunDirFromAngles(0, mood.azimuth - THREE.MathUtils.radToDeg(mood.bgRotationY));
+  const zenith = new THREE.Color(0x0d1838), mid = new THREE.Color(0x2c4380);
+  const horizon = new THREE.Color(0xc77a5e), glow = new THREE.Color(0xf09a5c);
+  const below = new THREE.Color(0x141c33), color = new THREE.Color();
+  const { toHalfFloat } = THREE.DataUtils;
+  for (let y = 0; y < height; y++) {
+    const latitude = ((y + 0.5) / height - 0.5) * Math.PI;
+    const h = Math.sin(latitude);
+    for (let x = 0; x < width; x++) {
+      const lon = ((x + 0.5) / width - 0.5) * 2 * Math.PI;
+      if (h < 0) color.lerpColors(horizon, below, THREE.MathUtils.smoothstep(-h, 0, 0.25)).multiplyScalar(0.5);
+      else {
+        color.lerpColors(horizon, mid, THREE.MathUtils.smoothstep(h, 0, 0.16));
+        color.lerp(zenith, THREE.MathUtils.smoothstep(h, 0.16, 0.7));
+        const facing = Math.max(0, Math.cos(lon) * sun.x + Math.sin(lon) * sun.z) / Math.max(1e-5, Math.hypot(sun.x, sun.z));
+        const g = Math.pow(facing, 5) * Math.exp(-h * 14) * 0.9;
+        color.r += glow.r * g; color.g += glow.g * g; color.b += glow.b * g;
+      }
+      const i = 4 * (y * width + x);
+      pixels[i] = toHalfFloat(color.r); pixels[i + 1] = toHalfFloat(color.g);
+      pixels[i + 2] = toHalfFloat(color.b); pixels[i + 3] = toHalfFloat(1);
     }
   }
   const texture = new THREE.DataTexture(pixels, width, height, THREE.RGBAFormat, THREE.HalfFloatType);
@@ -386,7 +435,8 @@ export async function createEnvironment({ scene, renderer, root, assets, time })
     new THREE.TextureLoader().loadAsync(assets.waterNormals),
   ]);
   twilight.mapping = THREE.EquirectangularReflectionMapping;
-  const skies = { day: buildDaylightSky(MOODS.day), sunset: buildDaylightSky(MOODS.sunset, clouds, twilight), twilight };
+  const skies = { day: buildDaylightSky(MOODS.day), sunset: buildDaylightSky(MOODS.sunset, clouds, twilight), twilight: buildBlueHourSky(MOODS.twilight) };
+  twilight.dispose();
   clouds.dispose();
 
   const sun = new THREE.Mesh(
@@ -429,10 +479,12 @@ export async function createEnvironment({ scene, renderer, root, assets, time })
     if (!Object.hasOwn(MOODS, name)) return;
     const mood = MOODS[name];
     const direction = sunDirFromAngles(mood.elevation, mood.azimuth);
+    const disc = sunDirFromAngles(mood.discElevation ?? mood.elevation, mood.azimuth);
+    renderer.toneMapping = mood.toneMapping === 'aces' ? THREE.ACESFilmicToneMapping : THREE.AgXToneMapping;
     moon.visible = name === 'twilight';
     sun.visible = !moon.visible;
-    sun.position.copy(direction).multiplyScalar(skyDistance);
-    sun.material.color.setHex(mood.sunColor).multiplyScalar(name === 'day' ? 18 : 12);
+    sun.position.copy(disc).multiplyScalar(skyDistance);
+    sun.material.color.setHex(mood.discColor ?? mood.sunColor).multiplyScalar(name === 'day' ? 18 : 12);
 
     key.position.copy(key.target.position).addScaledVector(direction, 145);
     key.color.setHex(mood.sunColor);
@@ -447,7 +499,7 @@ export async function createEnvironment({ scene, renderer, root, assets, time })
     renderer.toneMappingExposure = mood.exposure;
     scene.fog = new THREE.FogExp2(mood.fogColor, mood.fogDensity);
 
-    water.sunDirection.value.copy(direction);
+    water.sunDirection.value.copy(disc);
     water.sunColor.value.setHex(mood.waterSunColor);
     water.waterColor.value.setHex(mood.waterColor);
     water.skyMap.value = skies[name];

@@ -41,7 +41,9 @@ function aimAtSky(){
  const mood=MOODS[activeMood];
  // Stand on the eastern lawn and frame the disc above the line of sight.
  camera.position.set(10.5,2.4,3.3);
- controls.target.setFromSphericalCoords(8,T.MathUtils.degToRad(90-mood.elevation+7),T.MathUtils.degToRad(mood.azimuth)).add(camera.position);
+ // Frame the visible disc: the low sunset sun, or the moon at dusk.
+ const elevation=activeMood==='twilight'?mood.elevation:(mood.discElevation??mood.elevation);
+ controls.target.setFromSphericalCoords(8,T.MathUtils.degToRad(90-elevation+7),T.MathUtils.degToRad(mood.azimuth)).add(camera.position);
  controls.update();
 }
 function setView(i){
